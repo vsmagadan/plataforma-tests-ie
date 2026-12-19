@@ -1,0 +1,8 @@
+.env
+.env.*
+*.local
+.clasprc.json
+supabase/.temp/
+supabase/.branches/
+node_modules/
+.DS_Store
