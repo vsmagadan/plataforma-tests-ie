@@ -20,10 +20,12 @@ Sustituye la pantalla con la que empieza hoy la página Tests por un panel visua
 3. **Página Tests.** En `#boxTests`, añade un estado llamado `inicio`. Dentro, inserta un elemento personalizado (*Añadir › Código incrustado › Elemento personalizado*):
    - Origen: archivo de Velo `custom-elements/panel-opositor.js`.
    - Etiqueta: `panel-opositor`.
-   - ID: `panelOpositor`. Ancho completo y alto automático.
+   - ID: `panelOpositor`. Ancho de la caja (980 px), arriba del todo del estado.
+   - **Ojo:** no actives «Estirar a ancho total». Wix saca entonces el elemento de la caja y lo deja en la sección, encima de todos los estados. Para comprobarlo, en *Herramientas › Capas* tiene que salir `boxTests › inicio › panelOpositor`.
+   - El alto de un elemento personalizado lo fija el editor (en el borrador está a 1043 px, el máximo que permite la sección ahora). Hay que revisar en la vista previa si el panel cabe o se corta.
 4. **Código de la página.** Aplica los cuatro pasos de `wix/pages/test.panel.js`.
 5. **Fuentes.** El panel usa Source Serif 4 e Inter si el sitio las carga. Si no, usa Georgia y la fuente del sistema.
-6. Prueba con la cuenta piloto. Después, revisa las comprobaciones de abajo y publica.
+6. Prueba con una cuenta con acceso activo. La vista previa del editor usa la cuenta del administrador; si esa cuenta no tiene acceso en Supabase, `ie_catalogo` responde «Alumno sin acceso activo» (HTTP 400) y la página se queda en el mensaje de acceso privado, igual que antes del cambio. Después, revisa las comprobaciones de abajo y publica.
 
 ## Comprobaciones antes de publicar
 
@@ -37,4 +39,5 @@ Sustituye la pantalla con la que empieza hoy la página Tests por un panel visua
 ## Notas
 
 - Al cargar la página se ve un momento el estado `configuracion`, porque `inicio()` lo activa mientras carga el catálogo. Si se quiere evitar, en `inicio()` basta con cambiar `await estado('configuracion')` por `await estado('inicio')`.
+- Estado del montaje (19/12): backend, elemento, estado `inicio`, `#panelOpositor` y los cuatro cambios de código están en el borrador del sitio real, guardado y **sin publicar**.
 - El código actual de la página Tests y de los módulos `backend/*` se leyó del editor el 19/12. Todavía no está copiado al repositorio: esa copia es tarea de la fase 0.
