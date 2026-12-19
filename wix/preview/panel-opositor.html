@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa · Panel del opositor (datos de ejemplo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FAF8F5}.w{max-width:1240px;margin:0 auto;padding:0 32px}@media(max-width:600px){.w{padding:0 16px}}</style>
+<script src="../public/custom-elements/panel-opositor.js"></script>
+</head>
+<body>
+<div class="w"><panel-opositor id="p"></panel-opositor></div>
+<pre id="log" style="max-width:1240px;margin:0 auto;padding:0 32px;color:#4A4F57"></pre>
+<script>
+// Datos de ejemplo con la forma que devuelve obtenerPanelIE(). Publicadas por tema: manual técnico 18/12.
+const pub = {1: [63,50,45,30,42,40,34,14,30,34,41,54,48,23,83,89,52,44,52,70,65,73,84,49,17,38,34,48,44,39],
+             2: [53,27,98,46,47,35,82,82,70,41,36,50,66,69,64,47,56,79,10,43,22,48,27,38,46,78,35,41,33,38]};
+const temas = [];
+[1, 2].forEach((b) => pub[b].forEach((n, i) => {
+  const c = b * 100 + i + 1;
+  const empezado = !(c % 7 === 0 || c > 224);
+  temas.push({ codigo: String(c), nombre: 'Tema ' + c, bloque: b, permitido: c < 228, preguntas: n,
+    dominio: empezado ? 12 + ((c * 53 + 17) % 83) : null, errores_pendientes: empezado ? c % 4 : 0,
+    nunca_acertadas: empezado ? c % 2 : 0, nuevas: Math.round(n * 0.6) });
+}));
+const datos = {
+  nombre: 'Lucía',
+  enCurso: { id: '00000000-0000-0000-0000-000000000001', titulo: 'Multitema · temas 113, 115, 203 · 25 preguntas', respondidas: 12, total: 25, fechaTexto: 'Ayer, 21:40' },
+  repaso: { errores_pendientes: 37, nunca_acertadas: 14, nuevas: 1904 },
+  simulacro: { codigo: 'IIE_E1_BLOQUE1', nombre: 'Bloque 1', preguntas: 50, minutos: 60 },
+  temas,
+  stats: { nota_media: 6.1, porcentaje_aciertos: 68, preguntas_respondidas: 1032, racha: 5 },
+  notas: [4.8, 5.2, 5.0, 5.9, 6.1, 5.6, 6.6, 7.0, 6.8, 7.6],
+  historial: [
+    { id: 'a', fechaTexto: '18 dic', tipoTexto: 'Repaso de errores', temas: ['112', '115', '120'], aciertos: 18, errores: 5, blancos: 2, notaTexto: '6,5' },
+    { id: 'b', fechaTexto: '17 dic', tipoTexto: 'Multitema', temas: ['201', '202', '203', '204', '205'], aciertos: 31, errores: 12, blancos: 7, notaTexto: '5,4' },
+    { id: 'c', fechaTexto: '16 dic', tipoTexto: 'Simulacro', temas: [], aciertos: 29, errores: 15, blancos: 6, notaTexto: '9,6 / 20', esSimulacro: true },
+    { id: 'd', fechaTexto: '15 dic', tipoTexto: 'Monotema', temas: ['108'], aciertos: 6, errores: 3, blancos: 1, notaTexto: '5,0' }
+  ]
+};
+const p = document.getElementById('p');
+if (!location.hash.includes('sin-curso')) p.setAttribute('datos', JSON.stringify(datos));
+else { datos.enCurso = null; p.setAttribute('datos', JSON.stringify(datos)); }
+p.addEventListener('accion', (e) => { document.getElementById('log').textContent = 'accion → ' + JSON.stringify(e.detail); });
+</script>
+</body>
+</html>
