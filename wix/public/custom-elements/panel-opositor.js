@@ -3,8 +3,7 @@
 //
 // Entrada: atributo "datos" con el JSON que devuelve obtenerPanelIE() (backend/panel.web.js).
 // Salida: evento "accion" con detail = { tipo, ... }:
-//   { tipo: 'continuar', testId }
-//   { tipo: 'entregar', testId }
+//   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
 //   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' }
 // Atributo opcional "estado": 'cargando' | 'error:<mensaje>' para mostrar avisos.
@@ -222,7 +221,7 @@ class PanelOpositor extends HTMLElement {
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="eyebrow">Continúa donde lo dejaste</span><span style="font-size:13px;color:#C9CDD3">${esc(c.fechaTexto || '')}</span></div>
         <div class="titulo">${esc(c.titulo)}</div>
         <div style="display:flex;align-items:center;gap:14px"><div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="${c.total}" aria-valuenow="${c.respondidas}"><div style="width:${Math.round(100 * c.respondidas / Math.max(1, c.total))}%"></div></div><span style="font-size:14px;color:#C9CDD3;white-space:nowrap">${num(c.respondidas)} de ${num(c.total)}</span></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b-claro" data-acc="continuar">Continuar test</button></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b-claro" data-acc="continuar">${c.esSimulacro ? 'Ir al simulacro' : 'Continuar test'}</button></div>
       </div>` : '';
     return `<div class="fila"><div class="saludo">
         <span class="eyebrow">Primer ejercicio · IIE</span>
@@ -358,7 +357,7 @@ class PanelOpositor extends HTMLElement {
     r.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.acc;
       const rp = d.repaso || {};
-      if (a === 'continuar') this.emitir({ tipo: 'continuar', testId: d.enCurso.id });
+      if (a === 'continuar') this.emitir(d.enCurso.esSimulacro ? { tipo: 'simulacros' } : { tipo: 'continuar', testId: d.enCurso.id });
       else if (a === 'simulacros') this.emitir({ tipo: 'simulacros' });
       else if (a === 'historial') this.emitir({ tipo: 'historial' });
       else if (a === 'rep-errores') this.crear('errores', [], Math.min(25, rp.errores_pendientes || 0));

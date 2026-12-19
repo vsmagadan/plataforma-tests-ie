@@ -1,16 +1,19 @@
-// Métodos web del panel de inicio del opositor (/test).
-// Solo lectura sobre Supabase, salvo crearTestDesdePanelIE, que usa las mismas
-// funciones que ya crean tests hoy (ie_crear_test e ie_crear_test_repaso).
-//
-// Depende de los módulos que ya existen en el sitio:
-//   backend/supabase.js  -> sbRpc(nombreFuncion, parametros)
-// Si sbRpc tiene otra firma, basta con adaptar la función rpc() de abajo.
+/***************************************************************
+ * INGENIEROS DEL ESTADO
+ * WIX VELO - PLATAFORMA DE TESTS
+ * Backend: panel.web.js
+ *
+ * Datos del panel de inicio del opositor (/test). Solo lectura:
+ * reúne en una llamada las funciones de Supabase que ya usa la
+ * página. Crear, abrir y revisar tests sigue en tests.web.js y
+ * repaso.web.js.
+ ***************************************************************/
 
 import { Permissions, webMethod } from 'wix-web-module';
 import { currentMember } from 'wix-members-backend';
 import { sbRpc } from 'backend/supabase';
+import { obtenerMiembroIE } from 'backend/accesos';
 
-const MODALIDADES_REPASO = ['errores', 'nunca_acertadas', 'nuevas', 'vistas'];
 const TZ = 'Europe/Madrid';
 
 function rpc(nombre, parametros) {
@@ -18,10 +21,16 @@ function rpc(nombre, parametros) {
 }
 
 async function miembro() {
-  const m = await currentMember.getMember({ fieldsets: ['FULL'] });
-  if (!m || !m._id) throw new Error('Inicia sesión para ver tu panel.');
-  const nombre = (m.contactDetails && m.contactDetails.firstName) || (m.profile && m.profile.nickname) || '';
-  return { wixId: m._id, nombre: String(nombre).split(' ')[0] };
+  // obtenerMiembroIE valida la cuenta (estado APPROVED) igual que el resto de la plataforma.
+  const { id } = await obtenerMiembroIE();
+  let nombre = '';
+  try {
+    const m = await currentMember.getMember({ fieldsets: ['FULL'] });
+    nombre = (m && m.contactDetails && m.contactDetails.firstName) || (m && m.profile && m.profile.nickname) || '';
+  } catch (e) {
+    nombre = '';
+  }
+  return { wixId: id, nombre: String(nombre).trim().split(' ')[0] };
 }
 
 function fechaCorta(iso) {
@@ -83,6 +92,15 @@ function racha(evolucion) {
 }
 
 export const obtenerPanelIE = webMethod(Permissions.SiteMember, async () => {
+  try {
+    return await datosPanel();
+  } catch (error) {
+    console.error('Panel opositor: ' + error.message);
+    throw new Error('No se ha podido cargar el panel.');
+  }
+});
+
+async function datosPanel() {
   const { wixId, nombre } = await miembro();
   const p = { p_wix_id: wixId };
 
@@ -167,36 +185,4 @@ export const obtenerPanelIE = webMethod(Permissions.SiteMember, async () => {
       esSimulacro: Boolean(t.es_simulacro)
     }))
   };
-});
-
-// Crea el test que pide el panel y devuelve su id para abrirlo en la página.
-export const crearTestDesdePanelIE = webMethod(Permissions.SiteMember, async (opciones) => {
-  const { wixId } = await miembro();
-  const modalidad = String((opciones && opciones.modalidad) || 'ordinario');
-  const temas = Array.isArray(opciones && opciones.temas) ? opciones.temas.map(String).filter((c) => /^\d{3}$/.test(c)) : [];
-  const numero = Math.trunc(Number(opciones && opciones.numero));
-  if (!(numero >= 1 && numero <= 100)) throw new Error('Cantidad de preguntas no válida.');
-  const solicitud = crypto.randomUUID();
-
-  if (modalidad === 'ordinario') {
-    if (numero < 5) throw new Error('Un test ordinario necesita al menos 5 preguntas.');
-    if (!temas.length) throw new Error('Elige al menos un tema.');
-    return rpc('ie_crear_test', { p_wix_id: wixId, p_temas: temas, p_numero: numero, p_penalizacion: 1 / 3, p_solicitud_id: solicitud });
-  }
-  if (!MODALIDADES_REPASO.includes(modalidad)) throw new Error('Tipo de test no válido.');
-  return rpc('ie_crear_test_repaso', {
-    p_wix_id: wixId,
-    p_modalidad: modalidad,
-    p_temas: temas.length ? temas : null,
-    p_numero: numero,
-    p_penalizacion: 1 / 3,
-    p_solicitud_id: solicitud
-  });
-});
-
-// Devuelve un test del alumno (para "Continuar test"), con el mismo formato que al crearlo.
-export const abrirTestDesdePanelIE = webMethod(Permissions.SiteMember, async (testId) => {
-  const { wixId } = await miembro();
-  if (!/^[0-9a-f-]{36}$/i.test(String(testId))) throw new Error('Test no válido.');
-  return rpc('ie_obtener_test', { p_wix_id: wixId, p_test_id: String(testId) });
-});
+}
