@@ -13,6 +13,8 @@
 //   abrir { testId } | historial { offset, filtro } | incidencia { testId, preguntaId, motivo, comentario }
 //   crear-simulacro { codigo, cronometro }
 
+// Todo dentro de una función: comparte página con panel-opositor.js, que usa los mismos nombres.
+(() => {
 const ESTILOS = `
 :host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
 *{box-sizing:border-box}
@@ -592,3 +594,4 @@ class PantallasIE extends HTMLElement {
 }
 
 if (!customElements.get('pantallas-ie')) customElements.define('pantallas-ie', PantallasIE);
+})();
