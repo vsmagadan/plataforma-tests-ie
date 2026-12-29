@@ -16,8 +16,9 @@
 // Todo dentro de una función: comparte página con panel-opositor.js, que usa los mismos nombres.
 (() => {
 const ESTILOS = `
-:host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
+:host{display:block;scroll-margin-top:130px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
 *{box-sizing:border-box}
+[id^="p-"]{scroll-margin-top:130px}
 .serif{font-family:"Source Serif 4",Georgia,"Times New Roman",serif}
 .wrap{display:flex;flex-direction:column;gap:24px;padding:24px 24px 48px}
 .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;color:#A8454A;text-transform:uppercase}
@@ -80,10 +81,10 @@ button.op:hover{border-color:#1F2328}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
 .aviso.ok{color:#1E4C7A;background:#E3ECF4}
 .guard{font-size:13px;color:#4A4F57;min-height:20px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px}
 .kpi b{display:block;font-size:32px;font-weight:600;line-height:1}
 .kpi small{display:block;font-size:13px;color:#4A4F57;margin-top:4px}
-.nota{font-size:84px;font-weight:600;line-height:1}
+.nota{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:64px;font-weight:600;line-height:1}
 .nota small{font-family:Inter,system-ui,sans-serif;font-size:18px;font-weight:500;color:#C9CDD3}
 .reparto{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -120,12 +121,15 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
 .estado{padding:72px 24px;text-align:center;color:#4A4F57;display:flex;flex-direction:column;gap:16px;align-items:center}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container (max-width:700px){
-  .wrap{padding:16px 0 32px;gap:18px}
+  .wrap{padding:16px 12px 32px;gap:18px}
+  table{min-width:0;font-size:13px}
+  th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){display:none}
+  th,td{padding-left:0;padding-right:8px}
+  th:last-child,td:last-child{padding-right:0;text-align:right}
   h1{font-size:30px}
   .panel{padding:18px}
   .oscuro{padding:18px}
   .enun{font-size:18px}
-  .nota{font-size:64px}
   .pie-test button{flex:1 1 40%}
   .main:has(#crono) .lado{display:contents}
   .main:has(#crono) .lado .oscuro{order:-1;width:100%;padding:14px 18px;gap:6px}
@@ -410,7 +414,7 @@ class PantallasIE extends HTMLElement {
     const maxima = sim ? cfg.puntuacion_maxima || 20 : 10;
     if (sim && cfg.umbral_referencia != null && nota != null) notas.push(`Umbral de referencia: ${num(cfg.umbral_referencia, 2)}. ${Number(nota) >= Number(cfg.umbral_referencia) ? 'Lo has alcanzado.' : 'No lo has alcanzado.'}`);
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))} terminado</span><h1 class="serif">Tu resultado</h1><p class="muted">${esc([resumenTemas(t), fecha(t.fecha_fin)].filter(Boolean).join(' · '))}</p></div>
-        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}<button class="b-prim" data-acc="salir">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
+        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}<button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
       ${this.htmlError()}
       <div class="main">
         <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${num(maxima)}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
@@ -426,7 +430,7 @@ class PantallasIE extends HTMLElement {
       </div>
       <div class="cab"><h2 class="serif">Revisa tus respuestas</h2><div class="chips" role="group" aria-label="Qué preguntas ver">${filtros.filter(([id]) => id === 'todas' || cuenta[id]).map(([id, n]) => `<button class="chip" data-filtro="${id}" aria-pressed="${this.filtro === id}">${n} (${cuenta[id]})</button>`).join('')}</div></div>
       ${visibles.map(([p, k]) => this.htmlRevision(p, k)).join('')}
-      <div class="acc"><button class="b-prim" data-acc="salir">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div>`;
+      <div class="acc"><button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div>`;
   }
 
   textoReserva(p) {

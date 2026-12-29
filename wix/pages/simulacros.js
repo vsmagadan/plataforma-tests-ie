@@ -12,6 +12,7 @@ import { comunicarIncidenciaIE } from 'backend/incidencias.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
 import { local } from 'wix-storage-frontend';
 import wixLocation from 'wix-location-frontend';
+import wixWindow from 'wix-window-frontend';
 
 const SOLICITUD = 'IE_SIMULACRO_SOLICITUD';
 let pantallas;
@@ -62,7 +63,8 @@ $w.onReady(function () {
   pantallas = crearControlador($w('#pantallasSim'), api, {
     salir: () => pantallas.simulacros(),
     simulacros: () => pantallas.simulacros(),
-    tests: () => wixLocation.to('/test')
+    tests: () => wixLocation.to('/test'),
+    arriba: () => { wixWindow.scrollTo(0, 0, { scrollAnimation: false }); }
   });
   $w('#pantallasSim').on('accion', accion);
   // Sin await: ver la nota de la página Tests.

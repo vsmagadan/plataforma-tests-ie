@@ -1,0 +1,28 @@
+# Pantallas de tests y simulacros (/test y /simulacros)
+
+Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/12/2026.
+
+## Piezas
+
+| Archivo | Qué es |
+|---|---|
+| `wix/public/custom-elements/pantallas-ie.js` | Elemento `<pantallas-ie>`: hacer un test, resultado, «Mi progreso» y simulacros. Solo pinta. |
+| `wix/public/pantallas-controlador.js` | Une el elemento con los métodos web: guardado en orden y con reintento, entrega y fin del tiempo. Lo usan las dos páginas. |
+| `wix/pages/tests.js` | Código completo de la página Tests (`public/pages/xwqoi.js`). |
+| `wix/pages/simulacros.js` | Código completo de la página Simulacros (`public/pages/zf7k0.js`). |
+| `wix/preview/pantallas-ie.html` | Prototipo con datos inventados. Necesita un servidor: `python3 -m http.server` dentro de `wix/`. |
+
+## Montaje en Wix
+
+1. `#boxTests` tiene los estados `inicio` (`#panelOpositor`) y `pantallas` (`#pantallasTest`); `#boxSimulacros`, el estado `pantallas` (`#pantallasSim`). Los dos elementos nuevos usan la etiqueta `pantallas-ie`.
+2. `inicio` y, en Simulacros, `pantallas` son el primer estado de su caja, para que no se vea la pantalla antigua mientras carga.
+3. Los estados antiguos (`configuracion`, `realizacion`, `resultados`) siguen en las páginas sin uso. Se pueden borrar cuando lo nuevo lleve un tiempo publicado.
+4. En ordenador, el elemento mide 600 px de alto y su estado 601. En móvil ocupan 304 px de ancho.
+5. En `backend/simulacros.web.js`, que no está en el repositorio, `crearSimulacroIE` añade `p_cronometro: false` a la llamada solo cuando se pide sin cronómetro. Con cronómetro la llamada es la de siempre, así que funciona antes y después del PR 4.
+
+## Estado (29/12/2026)
+
+1. Montado y guardado en el borrador de Wix (revisión 1418), sin publicar.
+2. Visto en la vista previa, en ordenador y móvil y con datos reales: panel, resultado de un simulacro terminado, «Mi progreso» y la página de simulacros sin ninguno abierto.
+3. Probado solo con datos inventados: responder, guardar con fallos de red, entregar, simulacro de 110, cronómetro y avisos de errores. En Wix no se ha creado ningún test, porque escribe en la base de datos real.
+4. La opción «sin cronómetro» no aparece hasta que se aplique el PR 4 en Supabase.

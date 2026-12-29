@@ -94,7 +94,11 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .estado{padding:48px 0;text-align:center;color:#4A4F57}
 .oculto{display:none!important}
 @container (max-width:700px){
-  .wrap{padding:16px 0 32px}
+  .wrap{padding:16px 12px 32px}
+  table{min-width:0;font-size:13px}
+  th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){display:none}
+  th,td{padding-left:0;padding-right:8px}
+  th:last-child,td:last-child{padding-right:0;text-align:right}
   h1{font-size:30px}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
   .mapa{padding:18px}

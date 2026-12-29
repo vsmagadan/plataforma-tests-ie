@@ -15,6 +15,7 @@ import { obtenerPanelIE } from 'backend/panel.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
 import { session } from 'wix-storage-frontend';
 import wixLocation from 'wix-location-frontend';
+import wixWindow from 'wix-window-frontend';
 
 let ocupado = false;
 let pantallas;
@@ -24,6 +25,7 @@ const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) =
   return (c === 'x' ? r : (r & 3) | 8).toString(16);
 });
 const estado = (v) => $w('#boxTests').changeState(v);
+const arriba = () => { wixWindow.scrollTo(0, 0, { scrollAnimation: false }); };
 
 const historial = ({ filtro = 'todos', offset = 0 } = {}) => obtenerHistorialIE({ limite: 20, offset, estado: filtro });
 
@@ -45,6 +47,7 @@ async function mostrarInicio() {
   const p = $w('#panelOpositor');
   p.setAttribute('estado', 'cargando');
   await estado('inicio');
+  arriba();
   try {
     p.setAttribute('datos', JSON.stringify(await obtenerPanelIE()));
     p.setAttribute('estado', 'listo');
@@ -81,6 +84,7 @@ async function accionPanel(event) {
     const t = a.tipo === 'crear' ? await crear(a) : await obtenerTestIE(a.testId);
     pantallas.mostrarTest(t);
     await estado('pantallas');
+    arriba();
   } catch (e) {
     console.error('[IE TESTS] ' + a.tipo + ': ' + (e && e.message));
     $w('#panelOpositor').setAttribute('estado', 'error:' + (a.tipo === 'crear' ? 'No se ha podido crear el test. Inténtalo de nuevo.' : 'No se ha podido abrir. Inténtalo de nuevo.'));
@@ -93,7 +97,8 @@ $w.onReady(function () {
   pantallas = crearControlador($w('#pantallasTest'), api, {
     salir: mostrarInicio,
     tests: mostrarInicio,
-    simulacros: () => wixLocation.to('/simulacros')
+    simulacros: () => wixLocation.to('/simulacros'),
+    arriba
   });
   $w('#panelOpositor').on('accion', accionPanel);
   $w('#pantallasTest').on('accion', pantallas.accion);

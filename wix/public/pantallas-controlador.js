@@ -3,14 +3,14 @@
  *
  * Une el elemento con los métodos web. Lo usan igual la página
  * Tests y la página Simulacros; cada una pasa sus funciones en `api`
- * y qué hacer al salir en `alSalir`. No importa nada de Wix, así que
+ * y a dónde ir en `nav`. No importa nada de Wix, así que
  * también se prueba fuera (wix/preview).
  *
  * api: obtenerTest(id), guardar({testId,preguntaId,respuesta,revision}),
  *      finalizar(id), incidencia({testId,preguntaId,motivo,comentario}),
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro})
- * nav: salir(), simulacros(), tests()
+ * nav: salir(), simulacros(), tests(), arriba()
  ***************************************************************/
 
 export function crearControlador(el, api, nav) {
@@ -21,9 +21,12 @@ export function crearControlador(el, api, nav) {
 
   const estado = (v) => el.setAttribute('estado', v);
   const mostrar = (d) => {
+    const clave = (x) => x && x.vista + (x.test ? x.test.id : '');
+    const cambia = clave(d) !== clave(datos);
     datos = d;
     el.setAttribute('datos', JSON.stringify(d));
     estado('listo');
+    if (cambia && nav.arriba) nav.arriba();
   };
   const mostrarTest = (t) => {
     if (t.estado === 'finalizado') pendientes.clear();
