@@ -1,0 +1,116 @@
+/***************************************************************
+ * INGENIEROS DEL ESTADO · Controlador de <pantallas-ie>
+ *
+ * Une el elemento con los métodos web. Lo usan igual la página
+ * Tests y la página Simulacros; cada una pasa sus funciones en `api`
+ * y qué hacer al salir en `alSalir`. No importa nada de Wix, así que
+ * también se prueba fuera (wix/preview).
+ *
+ * api: obtenerTest(id), guardar({testId,preguntaId,respuesta,revision}),
+ *      finalizar(id), incidencia({testId,preguntaId,motivo,comentario}),
+ *      progreso(), historial({filtro,offset}), simulacros(),
+ *      crearSimulacro({codigo,cronometro})
+ * nav: salir(), simulacros(), tests()
+ ***************************************************************/
+
+export function crearControlador(el, api, nav) {
+  let datos = null;
+  let ocupado = false;
+  let enviando = null;
+  const pendientes = new Map(); // última versión de cada respuesta sin guardar
+
+  const estado = (v) => el.setAttribute('estado', v);
+  const mostrar = (d) => {
+    datos = d;
+    el.setAttribute('datos', JSON.stringify(d));
+    estado('listo');
+  };
+  const mostrarTest = (t) => {
+    if (t.estado === 'finalizado') pendientes.clear();
+    mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
+  };
+
+  // Guarda de una en una y en orden. Si falla, la respuesta queda pendiente para reintentar.
+  async function vaciar() {
+    estado('guardando');
+    while (pendientes.size) {
+      const [id, r] = pendientes.entries().next().value;
+      let res;
+      try {
+        res = await api.guardar(r);
+      } catch (e) {
+        console.error('[IE TESTS] guardar: ' + (e && e.message));
+        estado('sin-guardar:' + pendientes.size);
+        return false;
+      }
+      if (pendientes.get(id) === r) pendientes.delete(id);
+      if (res && res.finalizado && res.test) { mostrarTest(res.test); return true; }
+    }
+    estado('guardado');
+    return true;
+  }
+  function guardarTodo() {
+    if (!enviando) enviando = vaciar().finally(() => { enviando = null; });
+    return enviando;
+  }
+  async function asegurarGuardado() {
+    if (enviando) await enviando;
+    return pendientes.size ? guardarTodo() : true;
+  }
+
+  async function hacer(mensaje, fn, espera) {
+    if (ocupado) return;
+    ocupado = true;
+    estado(espera || 'procesando');
+    try {
+      await fn();
+    } catch (e) {
+      console.error('[IE TESTS] pantallas: ' + (e && e.message));
+      estado('error:' + mensaje);
+    } finally {
+      ocupado = false;
+    }
+  }
+
+  const abrir = (id) => hacer('No se ha podido abrir el test. Inténtalo de nuevo.', async () => mostrarTest(await api.obtenerTest(id)), 'cargando');
+  const progreso = () => hacer('No se ha podido cargar tu progreso. Inténtalo de nuevo.', async () => mostrar({ vista: 'progreso', ...(await api.progreso()) }), 'cargando');
+  const simulacros = () => hacer('No se han podido cargar los simulacros. Inténtalo de nuevo.', async () => mostrar({ vista: 'simulacros', ...(await api.simulacros()) }), 'cargando');
+
+  async function entregar(testId) {
+    await hacer('No se ha podido entregar. Tus respuestas siguen aquí: comprueba la conexión e inténtalo otra vez.', async () => {
+      if (!(await asegurarGuardado())) throw new Error('respuestas sin guardar');
+      if (datos.vista === 'resultado') return; // el servidor ya lo había cerrado por tiempo
+      estado('procesando');
+      mostrarTest(await api.finalizar(testId));
+    });
+  }
+
+  async function accion(event) {
+    const a = (event && event.detail) || {};
+    switch (a.tipo) {
+      case 'responder':
+        pendientes.set(a.preguntaId, { testId: a.testId, preguntaId: a.preguntaId, respuesta: a.respuesta, revision: a.revision });
+        return guardarTodo();
+      case 'reintentar': return guardarTodo();
+      case 'entregar': return entregar(a.testId);
+      // El servidor cierra el simulacro vencido al pedirlo; no depende del reloj del navegador.
+      case 'tiempo': return hacer('Se ha acabado el tiempo, pero no hemos podido cargar tu nota. Vuelve a cargar la página.', async () => {
+        await asegurarGuardado();
+        if (datos.vista !== 'resultado') mostrarTest(await api.obtenerTest(a.testId));
+      });
+      case 'abrir': return abrir(a.testId);
+      case 'progreso': return progreso();
+      case 'historial': return hacer('No se ha podido cargar el historial. Inténtalo de nuevo.', async () => mostrar({ ...datos, historial: { ...(await api.historial({ filtro: a.filtro, offset: a.offset })), filtro: a.filtro } }));
+      case 'incidencia': return hacer('No se ha podido enviar el aviso. Inténtalo de nuevo.', async () => { await api.incidencia(a); estado('incidencia-ok:' + a.preguntaId); });
+      case 'crear-simulacro': return hacer('No se ha podido crear el simulacro. Inténtalo de nuevo.', async () => mostrarTest(await api.crearSimulacro({ codigo: a.codigo, cronometro: a.cronometro })));
+      case 'simulacros': return nav.simulacros();
+      case 'tests': return nav.tests();
+      case 'salir':
+        if (datos && datos.vista === 'test' && !(await asegurarGuardado())) return;
+        return nav.salir();
+      default:
+    }
+  }
+
+  return { accion, abrir, progreso, simulacros, mostrarTest, estado };
+}

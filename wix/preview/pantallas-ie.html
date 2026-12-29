@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vista previa · Pantallas de los tests (datos de ejemplo)</title>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FAF8F5}.w{max-width:1240px;margin:0 auto;padding:0 32px}@media(max-width:600px){.w{padding:0 16px}}</style>
+<script src="../public/custom-elements/pantallas-ie.js"></script>
+</head>
+<body>
+<div class="w"><pantallas-ie id="p"></pantallas-ie></div>
+<!-- Servir la carpeta wix/ por HTTP. #test, #simulacros, #progreso, #resultado -->
+<script type="module">
+import { crearControlador } from '../public/pantallas-controlador.js';
+// API de mentira: imita la forma de las funciones de Supabase y corrige en memoria.
+const BASE = [
+  ['El plazo para interponer el recurso de alzada contra un acto expreso es de:', ['Diez días', 'Quince días', 'Un mes', 'Dos meses'], 'C', 'Si el acto es expreso, el plazo es de un mes. Después, la resolución es firme.\n\nDos meses es el plazo del recurso contencioso-administrativo.', 'Art. 122.1, Ley 39/2015'],
+  ['¿Qué órgano aprueba los Presupuestos Generales del Estado?', ['El Gobierno', 'Las Cortes Generales', 'El Ministerio de Hacienda', 'El Tribunal de Cuentas'], 'B', 'Corresponde al Gobierno elaborarlos y a las Cortes Generales su examen, enmienda y aprobación.', 'Art. 134.1, Constitución Española'],
+  ['En un sistema de producción «just in time», el inventario intermedio se considera:', ['Un activo que hay que maximizar', 'Un desperdicio que hay que reducir', 'Una reserva obligatoria', 'Un coste fijo'], 'B', null, null]
+];
+function nuevo(id, n, extra) {
+  return { id, estado: 'en_curso', tipo: 'multitema', numero_preguntas: n, penalizacion: 0.3333, configuracion: { temas: ['113', '115', '203'] }, fecha_inicio: new Date().toISOString(),
+    preguntas: Array.from({ length: n }, (_, k) => { const b = BASE[k % 3]; return { id: id + '-' + k, orden: k + 1, enunciado: b[0], a: b[1][0], b: b[1][1], c: b[1][2], d: b[1][3], respuesta: null, revision: false, _c: b[2], _j: b[3], _f: b[4] }; }), ...extra };
+}
+const tests = { a: nuevo('a', 25) };
+window.fallar = false; window.llamadas = [];
+const copia = (t) => JSON.parse(JSON.stringify(t, (k, v) => (k.startsWith('_') ? undefined : v)));
+const espera = () => new Promise((r) => setTimeout(r, 60));
+function corregir(t, motivo) {
+  t.preguntas.forEach((p) => { p.correcta = p._c; p.es_correcta = p.respuesta == null ? null : p.respuesta === p._c; p.justificacion = p._j; p.fuente = p._f; });
+  t.aciertos = t.preguntas.filter((p) => p.es_correcta === true && p.computable !== false).length;
+  t.errores = t.preguntas.filter((p) => p.es_correcta === false && p.computable !== false).length;
+  const n = t.numero_ordinarias || t.numero_preguntas;
+  t.sin_responder = n - t.aciertos - t.errores;
+  t.nota_sobre_10 = 10 * (t.aciertos - t.errores / 3) / n;
+  t.nota_simulacro_2d = Math.max(0, 2 * t.nota_sobre_10);
+  Object.assign(t, { estado: 'finalizado', fecha_fin: new Date().toISOString(), duracion_segundos: 1130, motivo_finalizacion: motivo });
+}
+const api = {
+  async obtenerTest(id) { await espera(); const t = tests[id]; if (t.fecha_limite && t.estado === 'en_curso' && Date.now() >= t._fin) corregir(t, 'tiempo_agotado'); if (t.fecha_limite) t.segundos_restantes = Math.max(0, Math.ceil((t._fin - Date.now()) / 1000)); return copia(t); },
+  async guardar(r) { window.llamadas.push(r); await espera(); if (window.fallar) throw new Error('sin red'); const p = tests[r.testId].preguntas.find((x) => x.id === r.preguntaId); p.respuesta = r.respuesta; p.revision = r.revision; return { ok: true }; },
+  async finalizar(id) { await espera(); if (window.fallar) throw new Error('sin red'); corregir(tests[id], 'usuario'); return copia(tests[id]); },
+  async incidencia(a) { window.llamadas.push(a); await espera(); return { ok: true }; },
+  async historial({ filtro, offset }) { await espera(); const ts = [
+      { id: 'a', tipo: 'multitema', estado: 'en_curso', configuracion: { temas: ['113', '115', '203'] }, numero_preguntas: 25, respondidas: 12, fecha_inicio: '2026-12-28T20:40:00Z' },
+      { id: 'b', tipo: 'multitema', estado: 'finalizado', es_simulacro: true, nota_simulacro: 9.6, numero_preguntas: 110, aciertos: 58, errores: 27, sin_responder: 15, fecha_inicio: '2026-12-16T10:00:00Z', fecha_fin: '2026-12-16T12:00:00Z' },
+      { id: 'c', tipo: 'monotema', estado: 'finalizado', configuracion: { temas: ['108'] }, nota_sobre_10: 5, numero_preguntas: 10, aciertos: 6, errores: 3, sin_responder: 1, fecha_inicio: '2026-12-15T10:00:00Z', fecha_fin: '2026-12-15T10:10:00Z' }
+    ].filter((t) => filtro === 'todos' || t.estado === filtro); return { tests: ts, offset, limite: 20, total: 43, hay_mas: offset < 40 }; },
+  async progreso() { return {
+      estadisticas: { tests_finalizados: 42, nota_media: 6.1, mejor_nota: 8.67, porcentaje_aciertos: 68, preguntas_distintas_respondidas: 803, simulacros_finalizados: 2 },
+      evolucion: [4.8, 5.2, 4.4, 5.9, 6.1, 5.6, 6.6, 7, 6.8, 7.6, -0.4, 8.1].map((n, k) => ({ fecha: '2026-12-' + String(k + 10), nota_media: n })),
+      temas: [['101', 'La Constitución Española de 1978', 63, 41, 88], ['112', 'El procedimiento administrativo común', 54, 30, 71], ['203', 'Sistemas de producción y logística', 98, 22, 46], ['215', 'Seguridad industrial', 64, 9, 28]].map(([tema, nombre, preguntas_disponibles, v, p]) => ({ tema, nombre, preguntas_disponibles, preguntas_publicadas_respondidas: v, porcentaje_aciertos: p, intentos: v })),
+      historial: { ...(await this.historial({ filtro: 'todos', offset: 0 })), filtro: 'todos' },
+      incidencias: [{ tema: '112', estado: 'resuelta', enunciado: BASE[0][0], comentario: 'La opción D también podría valer.', respuesta_preparador: 'Gracias. Es del contencioso; hemos aclarado el enunciado.', fecha_creacion: '2026-12-14T10:00:00Z' }] }; },
+  async simulacros() { await espera(); const s = { numero_preguntas: 100, preguntas_reserva: 10, tiempo_segundos: 7200, puntuacion_maxima: 20, disponible: true, permite_sin_cronometro: true }; return { enCurso: null, simulacros: [{ ...s, codigo: 'E1', nombre: 'Examen completo', descripcion: 'Los 60 temas, como el primer examen del proceso selectivo.' }, { ...s, codigo: 'B1', nombre: 'Bloque 1', numero_preguntas: 50, preguntas_reserva: 0, tiempo_segundos: 3600 }, { ...s, codigo: 'B2', nombre: 'Bloque 2', disponible: false }] }; },
+  async crearSimulacro({ codigo, cronometro }) { window.llamadas.push({ codigo, cronometro }); await espera(); const seg = window.segundos || 7200; const t = nuevo('s', 110, { es_simulacro: true, numero_ordinarias: 100, numero_reserva: 10, configuracion: {}, fecha_limite: cronometro ? new Date(Date.now() + seg * 1000).toISOString() : null, segundos_restantes: cronometro ? seg : null, _fin: Date.now() + seg * 1000 }); t.preguntas.slice(100).forEach((p) => { p.es_reserva = true; p.computable = false; }); tests.s = t; return copia(t); }
+};
+const el = document.getElementById('p');
+const c = crearControlador(el, api, { salir: () => window.llamadas.push('salir'), simulacros: () => c.simulacros(), tests: () => window.llamadas.push('tests') });
+el.addEventListener('accion', c.accion);
+const h = location.hash.slice(1) || 'test';
+if (h === 'test') c.abrir('a');
+else if (h === 'resultado') { tests.a.preguntas.forEach((p, k) => { p.respuesta = k % 7 === 3 ? null : k % 5 === 0 ? 'D' : p._c; }); corregir(tests.a, 'usuario'); c.abrir('a'); }
+else c[h]();
+</script>
+</body>
+</html>

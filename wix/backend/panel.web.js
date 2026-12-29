@@ -154,7 +154,8 @@ async function datosPanel() {
     esSimulacro: Boolean(actual.es_simulacro)
   } : null;
 
-  const sim = (simulacros || []).find((s) => s.disponible);
+  // El más completo de los disponibles, no el piloto corto.
+  const sim = (simulacros || []).filter((s) => s.disponible).sort((a, b) => b.numero_total - a.numero_total)[0];
 
   return {
     nombre,
@@ -164,7 +165,7 @@ async function datosPanel() {
       nunca_acertadas: Number(repaso && repaso.nunca_acertadas) || 0,
       nuevas: Number(repaso && repaso.nuevas) || 0
     },
-    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_preguntas, minutos: Math.round(sim.tiempo_segundos / 60) } : null,
+    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_total, minutos: Math.round(sim.tiempo_segundos / 60) } : null,
     temas,
     stats: {
       nota_media: notaMedia,
