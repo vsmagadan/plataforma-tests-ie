@@ -404,13 +404,16 @@ class PantallasIE extends HTMLElement {
     const visibles = ps.map((p, k) => [p, k]).filter(([p]) => pasa(p));
     const filtros = [['todas', 'Todas'], ['mal', 'Fallos'], ['blanco', 'En blanco'], ['bien', 'Aciertos'], ['marcadas', 'Marcadas']];
     const notas = [];
-    if (t.motivo_finalizacion && /tiempo/i.test(t.motivo_finalizacion)) notas.push('Se acabó el tiempo y se entregó solo.');
+    if (t.motivo_finalizacion && /vencimiento|tiempo/i.test(t.motivo_finalizacion)) notas.push('Se acabó el tiempo y se entregó solo.');
     if (t.numero_anuladas) notas.push(`${plural(t.numero_anuladas, 'pregunta anulada', 'preguntas anuladas')}; ${plural(t.numero_reservas_utilizadas || 0, 'reserva utilizada', 'reservas utilizadas')} en su lugar.`);
+    const cfg = t.configuracion || {};
+    const maxima = sim ? cfg.puntuacion_maxima || 20 : 10;
+    if (sim && cfg.umbral_referencia != null && nota != null) notas.push(`Umbral de referencia: ${num(cfg.umbral_referencia, 2)}. ${Number(nota) >= Number(cfg.umbral_referencia) ? 'Lo has alcanzado.' : 'No lo has alcanzado.'}`);
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))} terminado</span><h1 class="serif">Tu resultado</h1><p class="muted">${esc([resumenTemas(t), fecha(t.fecha_fin)].filter(Boolean).join(' · '))}</p></div>
-        <div class="acc"><button class="b-sec" data-acc="progreso">Ver mi progreso</button><button class="b-prim" data-acc="salir">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
+        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}<button class="b-prim" data-acc="salir">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
       ${this.htmlError()}
       <div class="main">
-        <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${sim ? 20 : 10}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
+        <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${num(maxima)}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
         <div class="panel" style="flex:2 1 420px"><div class="kpis">
             <div class="kpi"><b class="serif">${num(t.aciertos)}</b><small>${Number(t.aciertos) === 1 ? 'acierto' : 'aciertos'}</small></div>
             <div class="kpi"><b class="serif">${num(t.errores)}</b><small>${Number(t.errores) === 1 ? 'fallo' : 'fallos'}</small></div>
@@ -426,11 +429,17 @@ class PantallasIE extends HTMLElement {
       <div class="acc"><button class="b-prim" data-acc="salir">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div>`;
   }
 
+  textoReserva(p) {
+    if (!p.es_reserva) return '';
+    const o = p.reserva_utilizada && this.datos.test.preguntas.find((q) => q.id === p.sustituye_a);
+    return o ? ' · reserva, sustituye a la ' + o.orden : ' · reserva';
+  }
+
   htmlRevision(p, k) {
     const r = resultado(p);
     const id = String(p.id);
     const ops = LETRAS.map((l) => {
-      const ok = p.correcta === l, tuya = p.respuesta === l;
+      const ok = !p.anulada && p.correcta === l, tuya = p.respuesta === l;
       const nota = ok && tuya ? '✓ Tu respuesta, correcta' : ok ? '✓ Correcta' : tuya ? '✕ Tu respuesta' : '';
       return `<div class="op ${ok ? 'bien' : tuya ? 'mal' : ''}"><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}${nota ? `<em>${nota}</em>` : ''}</span></div>`;
     }).join('');
@@ -443,7 +452,7 @@ class PantallasIE extends HTMLElement {
         ${b.corto ? '<div class="aviso" role="alert">Escribe al menos 10 caracteres para que podamos entenderlo.</div>' : ''}${this.htmlError()}
         <div class="acc"><button class="b-prim" data-acc="enviar-inc" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Enviando…' : 'Enviar aviso'}</button><button class="b-sec" data-acc="cerrar-inc">Cancelar</button></div></div>`;
     } else aviso = `<button class="link" style="align-self:flex-start" data-avisar="${esc(id)}" aria-label="Avisar de un error en la pregunta ${k + 1}">Avisar de un error</button>`;
-    return `<article class="panel" id="p-${k}" tabindex="-1"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b class="muted">Pregunta ${k + 1}${p.es_reserva ? ' · reserva' : ''}</b><span class="et ${r === 'bien' ? 'bien' : r === 'mal' ? 'mal' : ''}">${ETIQUETA[r]}</span></div>
+    return `<article class="panel" id="p-${k}" tabindex="-1"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b class="muted">Pregunta ${k + 1}${esc(this.textoReserva(p))}</b><span class="et ${r === 'bien' ? 'bien' : r === 'mal' ? 'mal' : ''}">${ETIQUETA[r]}</span></div>
       <div class="enun" style="font-size:18px">${esc(p.enunciado)}</div>
       ${p.motivo_anulacion ? `<p class="peq muted">Motivo de la anulación: ${esc(p.motivo_anulacion)}</p>` : ''}
       <div class="ops">${ops}</div>
@@ -493,7 +502,7 @@ class PantallasIE extends HTMLElement {
   htmlSimulacros() {
     const d = this.datos;
     const c = d.enCurso;
-    const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene cronómetro, el tiempo sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}">Continuar</button></div>` : '';
+    const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene cronómetro, el tiempo sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
     const tarjetas = (d.simulacros || []).map((s) => {
       const abierto = this.elegido === s.codigo;
       const min = s.tiempo_segundos ? duracion(s.tiempo_segundos) : 'Sin límite';
@@ -527,7 +536,7 @@ class PantallasIE extends HTMLElement {
     });
     al('[data-filtro]', (x) => { this.filtro = x.filtro; this.repintar(`[data-filtro="${x.filtro}"]`); });
     al('[data-avisar]', (x) => { this.avisando = x.avisar; this.borrador = { motivo: MOTIVOS[0][0], comentario: '' }; this.repintar('[data-campo="motivo"]'); });
-    al('[data-abrir]', (x) => this.emitir({ tipo: 'abrir', testId: x.abrir }));
+    al('[data-abrir]', (x) => this.emitir({ tipo: 'abrir', testId: x.abrir, ...(x.simSi ? { esSimulacro: x.simSi === 'true' } : {}) }));
     al('[data-hist]', (x) => this.emitir({ tipo: 'historial', filtro: x.hist, offset: 0 }));
     al('[data-pag]', (x) => this.emitir({ tipo: 'historial', filtro: (this.datos.historial || {}).filtro || 'todos', offset: Number(x.pag) }));
     al('[data-sim]', (x) => { this.elegido = x.sim; this.cronometro = true; this.repintar('[data-acc="crear-sim"]'); });

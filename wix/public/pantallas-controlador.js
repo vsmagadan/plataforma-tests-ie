@@ -38,6 +38,7 @@ export function crearControlador(el, api, nav) {
       let res;
       try {
         res = await api.guardar(r);
+        if (!res || (!res.ok && !(res.finalizado && res.test))) throw new Error('respuesta no confirmada');
       } catch (e) {
         console.error('[IE TESTS] guardar: ' + (e && e.message));
         estado('sin-guardar:' + pendientes.size);
@@ -85,6 +86,18 @@ export function crearControlador(el, api, nav) {
     });
   }
 
+  // Se acabó el tiempo: se pide el resultado y, si falla la red, se reintenta solo.
+  async function vencer(testId) {
+    if (datos.vista !== 'test' || datos.test.id !== testId) return;
+    let ok = false;
+    await hacer('Se ha acabado el tiempo. Estamos intentando cargar tu nota; no cierres la página.', async () => {
+      await asegurarGuardado();
+      if (datos.vista !== 'resultado') mostrarTest(await api.obtenerTest(testId));
+      ok = true;
+    });
+    if (!ok) setTimeout(() => vencer(testId), 5000);
+  }
+
   async function accion(event) {
     const a = (event && event.detail) || {};
     switch (a.tipo) {
@@ -94,10 +107,7 @@ export function crearControlador(el, api, nav) {
       case 'reintentar': return guardarTodo();
       case 'entregar': return entregar(a.testId);
       // El servidor cierra el simulacro vencido al pedirlo; no depende del reloj del navegador.
-      case 'tiempo': return hacer('Se ha acabado el tiempo, pero no hemos podido cargar tu nota. Vuelve a cargar la página.', async () => {
-        await asegurarGuardado();
-        if (datos.vista !== 'resultado') mostrarTest(await api.obtenerTest(a.testId));
-      });
+      case 'tiempo': return vencer(a.testId);
       case 'abrir': return abrir(a.testId);
       case 'progreso': return progreso();
       case 'historial': return hacer('No se ha podido cargar el historial. Inténtalo de nuevo.', async () => mostrar({ ...datos, historial: { ...(await api.historial({ filtro: a.filtro, offset: a.offset })), filtro: a.filtro } }));

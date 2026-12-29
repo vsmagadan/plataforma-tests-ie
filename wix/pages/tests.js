@@ -1,0 +1,102 @@
+/***************************************************************
+ * INGENIEROS DEL ESTADO
+ * Página Tests (/test) · public/pages/xwqoi.js
+ *
+ * Dos estados de #boxTests: «inicio» (#panelOpositor) y «pantallas»
+ * (#pantallasTest). Los estados antiguos (configuracion, realizacion
+ * y resultados) siguen en la página, pero ya no se usan.
+ ***************************************************************/
+
+import { crearTestIE, obtenerTestIE, guardarRespuestaIE, finalizarTestIE } from 'backend/tests.web';
+import { crearTestRepasoIE } from 'backend/repaso.web';
+import { obtenerHistorialIE, obtenerEstadisticasIE, obtenerEstadisticasTemasIE, obtenerEvolucionIE } from 'backend/estadisticas.web';
+import { comunicarIncidenciaIE, obtenerMisIncidenciasIE } from 'backend/incidencias.web';
+import { obtenerPanelIE } from 'backend/panel.web';
+import { crearControlador } from 'public/pantallas-controlador.js';
+import { session } from 'wix-storage-frontend';
+import wixLocation from 'wix-location-frontend';
+
+let ocupado = false;
+let pantallas;
+
+const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+  const r = Math.floor(Math.random() * 16);
+  return (c === 'x' ? r : (r & 3) | 8).toString(16);
+});
+const estado = (v) => $w('#boxTests').changeState(v);
+
+const historial = ({ filtro = 'todos', offset = 0 } = {}) => obtenerHistorialIE({ limite: 20, offset, estado: filtro });
+
+const api = {
+  obtenerTest: obtenerTestIE,
+  guardar: (r) => guardarRespuestaIE(r.testId, r.preguntaId, r.respuesta, r.revision),
+  finalizar: finalizarTestIE,
+  incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
+  historial,
+  async progreso() {
+    const [estadisticas, temas, evolucion, h, avisos] = await Promise.all([
+      obtenerEstadisticasIE(), obtenerEstadisticasTemasIE(), obtenerEvolucionIE(90), historial(), obtenerMisIncidenciasIE({ limite: 50 })
+    ]);
+    return { estadisticas, temas, evolucion, historial: { ...h, filtro: 'todos' }, incidencias: avisos.incidencias };
+  }
+};
+
+async function mostrarInicio() {
+  const p = $w('#panelOpositor');
+  p.setAttribute('estado', 'cargando');
+  await estado('inicio');
+  try {
+    p.setAttribute('datos', JSON.stringify(await obtenerPanelIE()));
+    p.setAttribute('estado', 'listo');
+  } catch (e) {
+    console.error('[IE TESTS] panel: ' + (e && e.message));
+    p.setAttribute('estado', 'error:No hemos podido cargar tus tests. Comprueba que has entrado con tu cuenta de opositor y vuelve a cargar la página.');
+  }
+}
+
+async function crear(a) {
+  // El panel llama "ordinario" a lo que el backend llama "normal".
+  const modalidad = a.modalidad === 'ordinario' ? 'normal' : a.modalidad;
+  const datos = { temas: a.temas || [], numero: Number(a.numero), penalizacion: 0.3333, modalidad };
+  // Si se repite la petición, el servidor devuelve el mismo test en vez de duplicarlo.
+  const firma = JSON.stringify(datos);
+  let solicitud = session.getItem('ieSolicitudTest');
+  if (!solicitud || session.getItem('ieConfigTest') !== firma) {
+    solicitud = uuid();
+    session.setItem('ieConfigTest', firma);
+    session.setItem('ieSolicitudTest', solicitud);
+  }
+  const t = await (modalidad === 'normal' ? crearTestIE : crearTestRepasoIE)({ ...datos, solicitudId: solicitud });
+  session.removeItem('ieSolicitudTest');
+  return t;
+}
+
+async function accionPanel(event) {
+  const a = event.detail || {};
+  if (a.tipo === 'simulacros') { wixLocation.to('/simulacros'); return; }
+  if (ocupado) return;
+  ocupado = true;
+  try {
+    if (a.tipo === 'historial') { await estado('pantallas'); await pantallas.progreso(); return; }
+    const t = a.tipo === 'crear' ? await crear(a) : await obtenerTestIE(a.testId);
+    pantallas.mostrarTest(t);
+    await estado('pantallas');
+  } catch (e) {
+    console.error('[IE TESTS] ' + a.tipo + ': ' + (e && e.message));
+    $w('#panelOpositor').setAttribute('estado', 'error:' + (a.tipo === 'crear' ? 'No se ha podido crear el test. Inténtalo de nuevo.' : 'No se ha podido abrir. Inténtalo de nuevo.'));
+  } finally {
+    ocupado = false;
+  }
+}
+
+$w.onReady(function () {
+  pantallas = crearControlador($w('#pantallasTest'), api, {
+    salir: mostrarInicio,
+    tests: mostrarInicio,
+    simulacros: () => wixLocation.to('/simulacros')
+  });
+  $w('#panelOpositor').on('accion', accionPanel);
+  $w('#pantallasTest').on('accion', pantallas.accion);
+  // Sin await: Wix no pinta la página hasta que acaba onReady, y changeState() espera a que esté pintada.
+  mostrarInicio();
+});
