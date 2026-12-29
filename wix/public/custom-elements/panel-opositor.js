@@ -12,11 +12,11 @@ const ESTILOS = `
 :host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
 *{box-sizing:border-box}
 .serif{font-family:"Source Serif 4",Georgia,"Times New Roman",serif}
-.wrap{display:flex;flex-direction:column;gap:24px;padding:24px 0 48px}
+.wrap{display:flex;flex-direction:column;gap:24px;padding:24px 24px 48px}
 .fila{display:flex;flex-wrap:wrap;gap:24px;align-items:stretch}
 .saludo{flex:1 1 360px;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;color:#A8454A;text-transform:uppercase}
-h1{margin:0;font-size:40px;line-height:1.1;font-weight:600}
+h1{margin:0;font-size:40px;line-height:1.1;font-weight:600;overflow-wrap:anywhere}
 h2{margin:0;font-size:24px;font-weight:600}
 p{margin:0}
 .sub{font-size:17px;color:#4A4F57;max-width:540px}
@@ -94,6 +94,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .estado{padding:48px 0;text-align:center;color:#4A4F57}
 .oculto{display:none!important}
 @container (max-width:700px){
+  .wrap{padding:16px 0 32px}
   h1{font-size:30px}
   .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
   .mapa{padding:18px}
@@ -104,6 +105,12 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
   .tarjetas .card p{display:none}
   .tarjetas .card.beige{grid-column:1/-1}
   .cifra{font-size:26px}
+}
+@container (max-width:400px){
+  .tarjetas{grid-template-columns:minmax(0,1fr)}
+  .mapa,.panel{padding:14px!important}
+  .crear{padding:14px}
+  .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 `;
 
@@ -129,6 +136,9 @@ function num(v, dec) {
   // Separador de miles también en números de 4 cifras (1.904), que toLocaleString('es-ES') no agrupa.
   const [ent, frac] = Math.abs(Number(v)).toFixed(dec || 0).split('.');
   return (Number(v) < 0 ? '−' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (frac ? ',' + frac : '');
+}
+function nErrores(n) {
+  return num(n) + (Number(n) === 1 ? ' error' : ' errores');
 }
 function icono(n) {
   return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A8454A" stroke-width="1.8" aria-hidden="true">${ICONOS[n]}</svg>`;
@@ -213,9 +223,9 @@ class PanelOpositor extends HTMLElement {
   htmlCabecera(d) {
     const r = d.repaso || {};
     let frase = 'Elige temas en el mapa y empieza un test.';
-    if (d.enCurso && r.errores_pendientes > 0) frase = `Tienes un test a medias y ${num(r.errores_pendientes)} errores esperando repaso.`;
+    if (d.enCurso && r.errores_pendientes > 0) frase = `Tienes un test a medias y ${nErrores(r.errores_pendientes)} esperando repaso.`;
     else if (d.enCurso) frase = 'Tienes un test a medias. Termínalo antes de empezar otro.';
-    else if (r.errores_pendientes > 0) frase = `Tienes ${num(r.errores_pendientes)} errores esperando repaso. Es lo que más nota te da.`;
+    else if (r.errores_pendientes > 0) frase = `Tienes ${nErrores(r.errores_pendientes)} esperando repaso. Es lo que más nota te da.`;
     const c = d.enCurso;
     const curso = c ? `<div class="curso">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="eyebrow">Continúa donde lo dejaste</span><span style="font-size:13px;color:#C9CDD3">${esc(c.fechaTexto || '')}</span></div>
@@ -239,7 +249,7 @@ class PanelOpositor extends HTMLElement {
       <div class="card"><div class="cab">${icono('repaso')}Repasar errores</div>
         <div class="cifra serif">${num(r.errores_pendientes)} <small>pendientes</small></div>
         <p class="muted" style="font-size:14px">Preguntas que fallaste la última vez que las viste.</p>
-        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErr + ' errores' : 'Sin errores pendientes'}</button></div>
+        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button></div>
       <div class="card"><div class="cab">${icono('nuevas')}Preguntas nuevas</div>
         <div class="cifra serif">${num(r.nuevas)} <small>sin ver</small></div>
         <p class="muted" style="font-size:14px">De tus temas autorizados. ${num(r.nunca_acertadas)} más que nunca has acertado.</p>

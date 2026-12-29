@@ -26,6 +26,7 @@ async function mostrarInicio() {
     p.setAttribute('datos', JSON.stringify(await obtenerPanelIE()));
     p.setAttribute('estado', 'listo');
   } catch (e) {
+    console.error('[IE TESTS] panel: ' + (e && e.message));
     p.setAttribute('estado', 'error:No hemos podido cargar tu panel. Vuelve a cargar la página.');
   }
 }
@@ -70,6 +71,11 @@ async function accionPanel(event) {
 /* PASO 3 · En controles(), añadir esta línea como primera instrucción:
 
      if (vista === 'inicio') return;
+
+   Y en ejecutar(), como primera línea del catch, para que el fallo salga en
+   la consola (antes se perdía):
+
+     console.error('[IE TESTS] '+vista+': '+(e&&e.message));
 */
 
 
@@ -83,7 +89,11 @@ async function accionPanel(event) {
        $w('#btnNuevoTest').onClick(()=>ejecutar(async()=>{await inicio();await mostrarInicio();}));
        $w('#panelOpositor').on('accion', accionPanel);
        ...
-       await ejecutar(async()=>{await inicio();await mostrarInicio();});
+       ejecutar(async()=>{await inicio();await mostrarInicio();});   // SIN await
+
+   Ojo con ese await: Wix no pinta la página hasta que termina onReady, y
+   changeState('inicio') espera a que la página esté pintada. Con await se
+   esperan el uno al otro y la página se queda en blanco.
 
    inicio() se sigue llamando porque carga el catálogo y activa el acceso
    (accesoIE) que necesitan las pantallas de realización y resultados.
