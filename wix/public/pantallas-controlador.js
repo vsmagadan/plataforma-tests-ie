@@ -9,7 +9,8 @@
  * api: obtenerTest(id), guardar({testId,preguntaId,respuesta,revision}),
  *      finalizar(id), incidencia({testId,preguntaId,motivo,comentario}),
  *      progreso(), historial({filtro,offset}), simulacros(),
- *      crearSimulacro({codigo,cronometro})
+ *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
+ *      repasar({temas,numero})
  * nav: salir(), simulacros(), tests(), arriba()
  ***************************************************************/
 
@@ -80,6 +81,8 @@ export function crearControlador(el, api, nav) {
   const progreso = () => hacer('No se ha podido cargar tu progreso. Inténtalo de nuevo.', async () => mostrar({ vista: 'progreso', ...(await api.progreso()) }), 'cargando');
   const simulacros = () => hacer('No se han podido cargar los simulacros. Inténtalo de nuevo.', async () => mostrar({ vista: 'simulacros', ...(await api.simulacros()) }), 'cargando');
 
+  const errores = (a = {}, espera) => hacer('No se ha podido cargar tu lista de errores. Inténtalo de nuevo.', async () => mostrar({ vista: 'errores', ...(await api.errores({ tema: a.tema || null, estado: a.estado || 'todos', offset: a.offset || 0 })) }), espera);
+
   async function entregar(testId) {
     await hacer('No se ha podido entregar. Tus respuestas siguen aquí: comprueba la conexión e inténtalo otra vez.', async () => {
       if (!(await asegurarGuardado())) throw new Error('respuestas sin guardar');
@@ -113,6 +116,8 @@ export function crearControlador(el, api, nav) {
       case 'tiempo': return vencer(a.testId);
       case 'abrir': return abrir(a.testId);
       case 'progreso': return progreso();
+      case 'errores': return errores(a, datos && datos.vista === 'errores' ? 'procesando' : 'cargando');
+      case 'repasar': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => mostrarTest(await api.repasar({ temas: a.temas, numero: a.numero })));
       case 'historial': return hacer('No se ha podido cargar el historial. Inténtalo de nuevo.', async () => mostrar({ ...datos, historial: { ...(await api.historial({ filtro: a.filtro, offset: a.offset })), filtro: a.filtro } }));
       case 'incidencia': return hacer('No se ha podido enviar el aviso. Inténtalo de nuevo.', async () => { await api.incidencia(a); estado('incidencia-ok:' + a.preguntaId); });
       case 'crear-simulacro': return hacer('No se ha podido crear el simulacro. Inténtalo de nuevo.', async () => mostrarTest(await api.crearSimulacro({ codigo: a.codigo, cronometro: a.cronometro })));
@@ -125,5 +130,5 @@ export function crearControlador(el, api, nav) {
     }
   }
 
-  return { accion, abrir, progreso, simulacros, mostrarTest, estado };
+  return { accion, abrir, progreso, errores: () => errores({}, 'cargando'), simulacros, mostrarTest, estado };
 }

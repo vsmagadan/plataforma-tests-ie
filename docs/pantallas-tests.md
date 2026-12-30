@@ -6,7 +6,7 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 
 | Archivo | Qué es |
 |---|---|
-| `wix/public/custom-elements/pantallas-ie.js` | Elemento `<pantallas-ie>`: hacer un test, resultado, «Mi progreso» y simulacros. Solo pinta. |
+| `wix/public/custom-elements/pantallas-ie.js` | Elemento `<pantallas-ie>`: hacer un test, resultado, «Mis errores», «Mi progreso» y simulacros. Solo pinta. |
 | `wix/public/pantallas-controlador.js` | Une el elemento con los métodos web: guardado en orden y con reintento, entrega y fin del tiempo. Lo usan las dos páginas. |
 | `wix/pages/tests.js` | Código completo de la página Tests (`public/pages/xwqoi.js`). |
 | `wix/pages/simulacros.js` | Código completo de la página Simulacros (`public/pages/zf7k0.js`). |
@@ -34,3 +34,17 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 3. En los simulacros con límite, el mismo bloque enseña el tiempo restante que marca el servidor. Se ve de entrada y se puede ocultar, con el aviso de que al acabar se entrega solo.
 4. El «?» explica que en el examen el cronómetro es responsabilidad del opositor.
 5. Al elegir simulacro, los botones dicen «Con límite de tiempo» y «Sin límite», para no confundirlos con mostrar el cronómetro.
+
+## Lista de errores («Mis errores»)
+
+Pedida por Víc el 30/12/2026. Se abre desde la tarjeta «Repasar errores» del panel, desde «Mi progreso» y al terminar un repaso de errores.
+
+1. Cada fila enseña el tema, el enunciado, las veces que se ha fallado y el estado, que pasa de «Fallada» a «Acertada». No enseña la respuesta correcta y el servidor tampoco la envía.
+2. Se filtra por tema y por estado, en páginas de 25. Primero van las pendientes y, entre ellas, las más falladas.
+3. «Repasar» crea un test con hasta 25 pendientes del tema elegido, o de todos. Usa `ie_crear_test_repaso`, que ya existía.
+4. Los datos salen de `ie_lista_errores`, que usa el mismo estado que el repaso (`ie_estado_aprendizaje`): cuentan los tests ya entregados y el número coincide con el del panel. Una pregunta en blanco no cambia de estado.
+5. Si se corrige una pregunta y cambia de versión, sus fallos anteriores dejan de contar, igual que en el repaso. Una pregunta retirada desaparece de la lista.
+
+Orden de puesta en marcha: primero `supabase/migrations/20261230170000_lista_errores.sql` y después Wix. Al revés, la lista daría un aviso de error.
+
+En Wix cambian cuatro archivos y se añade uno: `backend/errores.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pantallas-controlador.js`, `pantallas-ie.js` y `panel-opositor.js`.
