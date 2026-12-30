@@ -69,6 +69,7 @@ button:disabled{cursor:not-allowed}
 .empezar{margin-left:auto;font-size:16px;padding:14px 26px;min-height:48px}
 .empezar:disabled{background:#9A8F84}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px}
+.aviso .link{display:inline;text-align:left;text-decoration:underline}
 .panel{background:#fff;border:1px solid #E8E2DA;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .kpi b{display:block;font-size:32px;font-weight:600;line-height:1}
@@ -293,9 +294,10 @@ class PanelOpositor extends HTMLElement {
     const sinNada = !necesitaTemas && disp === 0;
     const puede = !necesitaTemas && !corto && !sinNada && !this.ocupado && !d.enCurso;
     let aviso = '';
+    let avisoHtml = '';
     const estado = this.getAttribute('estado') || '';
     if (estado.startsWith('error:')) aviso = estado.slice(6);
-    else if (d.enCurso) aviso = 'Termina o entrega el test que tienes a medias antes de empezar otro.';
+    else if (d.enCurso) avisoHtml = `Termina o entrega <button class="link" data-acc="continuar">el ${d.enCurso.esSimulacro ? 'simulacro' : 'test'} que tienes a medias</button> antes de empezar otro.`;
     else if (corto) aviso = `Con estos temas solo hay ${num(disp)} preguntas. Añade temas o baja la cantidad.`;
     else if (sinNada) aviso = 'No hay preguntas de este tipo en los temas elegidos.';
     else if (this.modo !== 'ordinario' && disp < this.numero) aviso = `Solo hay ${num(disp)}: el test tendrá esas preguntas.`;
@@ -312,7 +314,7 @@ class PanelOpositor extends HTMLElement {
           <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n}</button>`).join('')}</div></div>
           <button class="b-prim empezar" data-acc="crear" ${puede ? '' : 'disabled'}>${etiquetaBoton}</button>
         </div>
-        ${aviso ? `<div class="aviso" role="status">${esc(aviso)}</div>` : ''}
+        ${aviso || avisoHtml ? `<div class="aviso" role="status">${avisoHtml || esc(aviso)}</div>` : ''}
       </div>`;
   }
 
