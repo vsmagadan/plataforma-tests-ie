@@ -204,15 +204,16 @@ function crearServidor() {
 }
 
 // ---------- pantallas reales con los textos que en una demo serían falsos cambiados ----------
-class PantallasDemo extends customElements.get('pantallas-ie') {
+class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Guardar y salir', 'Salir'); }
   htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.'); }
   // En la demo no hay preparador que reciba avisos.
   htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }
 }
-class PanelDemo extends customElements.get('panel-opositor') {
+class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
+  htmlTarjetas(d) { return super.htmlTarjetas(d).replace('con o sin cronómetro', 'con o sin límite de tiempo'); }
   htmlMapa(d) { return super.htmlMapa(d).replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
   htmlCabecera(d) {
     return super.htmlCabecera(d).replace(/<h1 class="serif">[^<]*<\/h1>/, '<h1 class="serif">Tu panel</h1>')
@@ -229,7 +230,7 @@ const PASOS = [
   ['porque', 'Respuestas explicadas', 'Por qué es la correcta y en qué artículo está.'],
   ['errores', 'Repaso de errores', 'Quedan pendientes hasta que los aciertas.'],
   ['mapa', 'Mapa del temario', 'Los 60 temas: qué dominas y qué no.'],
-  ['simulacro', 'Simulacros de 110', 'Con 10 de reserva, con o sin cronómetro.']
+  ['simulacro', 'Simulacros de 110', 'Con 10 de reserva, con o sin límite de tiempo.']
 ];
 const CSS_DEMO = `
 :host{display:block;background:#FAF8F5;color:#1F2328;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;container-type:inline-size}

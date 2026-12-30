@@ -21,9 +21,13 @@ No llama a Wix ni a Supabase y no guarda nada. Atributo opcional `enlace`: desti
 3. Explicación y artículo: en la revisión.
 4. Repaso de errores: lo que falla el visitante queda pendiente hasta que lo acierta.
 5. Mapa de los 60 temas: parte de un opositor de ejemplo y cambia con cada test.
-6. Simulacro: muestra de 8 + 2 de reserva y 10 minutos, con o sin cronómetro. Se indica que el real es de 110 y 2 horas.
+6. Simulacro: muestra de 8 + 2 de reserva y 10 minutos, con o sin límite de tiempo. Se indica que el real es de 110 y 2 horas.
 
 ## Antes de publicarla
 
 1. Visto bueno de Víc a las 10 preguntas.
 2. El cierre dice «Más de 9.000 preguntas», como el vídeo. El 30/12 hay 4.516 publicadas. Al cargar las demás, actualizar `PUBLICADAS` en `demo.js`.
+
+## En Wix
+
+Página «Demo tests», dirección /testprueba, sin inicio de sesión, fuera de los menús y sin indexar. El cronómetro opcional funciona igual que en /test, pero la elección y el tiempo se guardan solo en memoria.
