@@ -9,6 +9,7 @@
 
 import { crearTestIE, obtenerTestIE, guardarRespuestaIE, finalizarTestIE } from 'backend/tests.web';
 import { crearTestRepasoIE } from 'backend/repaso.web';
+import { cancelarTestIE } from 'backend/cancelar.web';
 import { obtenerErroresIE } from 'backend/errores.web';
 import { obtenerHistorialIE, obtenerEstadisticasIE, obtenerEstadisticasTemasIE, obtenerEvolucionIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE, obtenerMisIncidenciasIE } from 'backend/incidencias.web';
@@ -34,6 +35,7 @@ const api = {
   obtenerTest: obtenerTestIE,
   guardar: (r) => guardarRespuestaIE(r.testId, r.preguntaId, r.respuesta, r.revision),
   finalizar: finalizarTestIE,
+  cancelar: cancelarTestIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   historial,
   errores: obtenerErroresIE,

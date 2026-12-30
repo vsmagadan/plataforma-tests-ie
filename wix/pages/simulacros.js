@@ -7,6 +7,7 @@
  ***************************************************************/
 
 import { obtenerCatalogoSimulacrosIE, crearSimulacroIE, obtenerSimulacroIE, guardarRespuestaSimulacroIE, finalizarSimulacroIE } from 'backend/simulacros.web';
+import { cancelarTestIE } from 'backend/cancelar.web';
 import { obtenerHistorialIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE } from 'backend/incidencias.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
@@ -37,6 +38,7 @@ const api = {
   obtenerTest: obtenerSimulacroIE,
   guardar: (r) => guardarRespuestaSimulacroIE(r.testId, r.preguntaId, r.respuesta, r.revision),
   finalizar: finalizarSimulacroIE,
+  cancelar: cancelarTestIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   async simulacros() {
     const [simulacros, h] = await Promise.all([obtenerCatalogoSimulacrosIE(), obtenerHistorialIE({ limite: 20, offset: 0, estado: 'en_curso' })]);

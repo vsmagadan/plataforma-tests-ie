@@ -171,6 +171,14 @@ function crearServidor() {
         if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); }
         return publica(t);
       },
+      // Como en la herramienta: el test a medias desaparece y no cuenta en nada.
+      async cancelar(id) {
+        await pausa();
+        const v = publica(buscar(id)); // cierra el simulacro si se acabó el tiempo
+        if (v.estado === 'finalizado') return { ok: false, finalizado: true, test: v };
+        tests.delete(id);
+        return { ok: true };
+      },
       async errores({ tema: t, estado, offset }) {
         const todas = [...ficha.values()].filter((f) => f.veces);
         const fs = todas.filter((f) => (!t || f.q.tema === t) && (!estado || estado === 'todos' || (f.ultima === false) === (estado === 'pendientes')))
@@ -222,7 +230,7 @@ function crearServidor() {
 // ---------- pantallas reales con los textos que en una demo serían falsos cambiados ----------
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
-  htmlTest() { return super.htmlTest().replace('Guardar y salir', 'Salir'); }
+  htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
   htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.'); }
   // En la demo no hay preparador que reciba avisos.
   htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }

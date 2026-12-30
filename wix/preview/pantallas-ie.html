@@ -48,6 +48,7 @@ const api = {
   async obtenerTest(id) { await espera(); const t = tests[id]; if (t.fecha_limite && t.estado === 'en_curso' && Date.now() >= t._fin) corregir(t, 'tiempo_agotado'); if (t.fecha_limite) t.segundos_restantes = Math.max(0, Math.ceil((t._fin - Date.now()) / 1000)); return copia(t); },
   async guardar(r) { window.llamadas.push(r); await espera(); if (window.fallar) throw new Error('sin red'); const p = tests[r.testId].preguntas.find((x) => x.id === r.preguntaId); p.respuesta = r.respuesta; p.revision = r.revision; return { ok: true }; },
   async finalizar(id) { await espera(); if (window.fallar) throw new Error('sin red'); corregir(tests[id], 'usuario'); return copia(tests[id]); },
+  async cancelar(id) { window.llamadas.push({ cancelar: id }); await espera(); if (window.fallar) throw new Error('sin red'); if (tests[id] && tests[id].estado === 'finalizado') return { ok: false, finalizado: true, test: copia(tests[id]) }; delete tests[id]; if (id === 'a') datosPanel.enCurso = null; inicio.setAttribute('datos', JSON.stringify(datosPanel)); return { ok: true }; },
   async incidencia(a) { window.llamadas.push(a); await espera(); return { ok: true }; },
   async historial({ filtro, offset }) { await espera(); const ts = [
       { id: 'a', tipo: 'multitema', estado: 'en_curso', configuracion: { temas: ['113', '115', '203'] }, numero_preguntas: 25, respondidas: 12, fecha_inicio: '2026-12-28T20:40:00Z' },

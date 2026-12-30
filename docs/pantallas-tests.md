@@ -48,3 +48,16 @@ Pedida por Víc el 30/12/2026. Se abre desde la tarjeta «Repasar errores» del 
 Orden de puesta en marcha: primero `supabase/migrations/20261230160236_lista_errores.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
 En Wix cambian cuatro archivos y se añade uno: `backend/errores.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pantallas-controlador.js`, `pantallas-ie.js` y `panel-opositor.js`.
+
+## Cancelar un test
+
+Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») está junto a «Guardar y salir» y pide confirmación.
+
+1. Borra el test a medias y sus respuestas con `ie_cancelar_test`: no queda nota, no cuenta en el progreso, los errores ni las preguntas vistas, y no sale en el historial. No se puede deshacer.
+2. Vale igual para tests, repasos y simulacros, con límite de tiempo o sin él.
+3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
+4. Si falla la conexión, el test sigue a medias con sus respuestas.
+
+Orden de puesta en marcha: primero `supabase/migrations/20261230170000_cancelar_test.sql` y después Wix.
+
+En Wix cambian cuatro archivos y se añade uno: `backend/cancelar.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pages/zf7k0.js` (`wix/pages/simulacros.js`), `public/pantallas-controlador.js` y `pantallas-ie.js`.
