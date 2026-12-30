@@ -52,6 +52,7 @@ button:disabled{cursor:not-allowed}
 .lado .panel{padding:22px;gap:16px}
 .oscuro{background:#1F2328;color:#FAF8F5;border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
 .oscuro .eyebrow{color:#F0A9AB}.oscuro .muted{color:#C9CDD3}
+.eyebrow .det{text-transform:none;letter-spacing:normal;font-size:14px}
 .barra{height:8px;background:#EFEAE3;border-radius:4px;overflow:hidden}
 .barra>div{height:8px;background:#A8454A;border-radius:4px}
 .crono{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -95,7 +96,7 @@ button.op:hover{border-color:#1F2328}
 .reparto{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{background:#fff;color:#1F2328;border:1px solid #D5CCC1;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500}
-.chip[aria-pressed="true"]{background:#1F2328;color:#fff;border-color:#1F2328}
+.chip[aria-pressed="true"],.chip.marcada{background:#1F2328;color:#fff;border-color:#1F2328}
 .et{font-size:13px;font-weight:600;border-radius:999px;padding:4px 12px;background:#EFEAE3;color:#4A4F57;white-space:nowrap}
 .et.bien{background:#E3ECF4;color:#1E4C7A}.et.mal{background:#FBEDED;color:#7E3236}
 .porque{background:#FAF8F5;border:1px solid #E8E2DA;border-left:4px solid #A8454A;border-radius:12px;padding:16px 20px;overflow-wrap:anywhere;white-space:pre-line}
@@ -314,8 +315,8 @@ class PantallasIE extends HTMLElement {
     if (nuevo) {
       this.ultimo = Date.now();
       // Con límite se ve de entrada, porque al acabar se entrega solo. Sin límite, solo si el opositor lo pide.
-      this.verReloj = this.fin ? true : memoria.leer('ie-cronometro') === '1';
-      this.llevado = t.preguntas.some((p) => p.respuesta != null) ? Number(memoria.leer('ie-tiempo-' + t.id)) || 0 : 0;
+      this.verReloj = Boolean(this.fin);
+      this.llevado = Number(memoria.leer('ie-tiempo-' + t.id)) || 0;
     }
   }
 
@@ -368,7 +369,7 @@ class PantallasIE extends HTMLElement {
     const fin = this.fin ? '<p class="muted peq">Al acabar el tiempo se entrega solo.</p>' : '';
     const bloque = this.verReloj
       ? `<div class="oscuro"><div class="fila"><span class="eyebrow">${this.fin ? 'Tiempo restante' : 'Tiempo que llevas'}</span>${ayuda}</div>
-          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar</button></div>${fin}</div>`
+          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar cronómetro</button></div>${fin}</div>`
       : `<div class="quieto"><div class="fila"><button class="chip" data-acc="reloj">Mostrar cronómetro</button>${ayuda}</div>${fin}</div>`;
     return `<div class="reloj">${bloque}${caja}</div>`;
   }
@@ -442,7 +443,7 @@ class PantallasIE extends HTMLElement {
         <button class="b-prim" data-acc="entregar" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Corrigiendo…' : 'Entregar y ver la nota'}</button>
         <button class="b-sec" data-acc="no-entregar" ${this.ocupado ? 'disabled' : ''}>Seguir con el test</button></div>`
       : '<button class="b-osc" data-acc="pedir-entrega">Entregar test</button>';
-    return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))}</span><h1 class="serif">Pregunta ${this.i + 1} de ${ps.length}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div>
+    return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))}${sub ? `: <span class="det">${esc(sub.charAt(0).toLowerCase() + sub.slice(1))}</span>` : ''}</span><h1 class="serif">Pregunta ${this.i + 1} de ${ps.length}</h1></div>
         <button class="b-sec" data-acc="salir">Guardar y salir</button></div>
       ${this.htmlError()}
       <div class="main">
@@ -450,7 +451,7 @@ class PantallasIE extends HTMLElement {
           ${p.es_reserva ? '<span class="et" style="align-self:flex-start">Pregunta de reserva</span>' : ''}
           <div class="enun" id="enun">${esc(p.enunciado)}</div>
           <div class="ops" role="radiogroup" aria-labelledby="enun">${LETRAS.map((l) => { const s = p.respuesta === l; return `<button class="op" role="radio" aria-checked="${s}" data-op="${l}" ${this.vencido || this.ocupado ? 'disabled' : ''}><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}</span></button>`; }).join('')}</div>
-          <div class="acc"><button class="chip" data-acc="marcar" aria-pressed="${Boolean(p.revision)}">${p.revision ? 'Marcada para revisar' : 'Marcar para revisar'}</button><button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button></div>
+          <div class="acc"><button class="chip${p.revision ? ' marcada' : ''}" data-acc="marcar">${p.revision ? 'Desmarcar para revisar' : 'Marcar para revisar'}</button><button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button></div>
           <div class="pie-test"><button class="b-sec" data-acc="ant" ${this.i === 0 ? 'disabled' : ''}>Anterior</button>
             ${ultima ? '<button class="b-prim" data-acc="pedir-entrega">Terminar</button>' : '<button class="b-prim" data-acc="sig">Siguiente</button>'}</div>
           <div class="guard" id="guard" role="status">${this.htmlGuardado()}</div>
@@ -669,7 +670,6 @@ class PantallasIE extends HTMLElement {
     else if (a === 'blanco') this.responder(null);
     else if (a === 'reloj') {
       this.verReloj = !this.verReloj;
-      if (!this.fin) memoria.poner('ie-cronometro', this.verReloj ? '1' : '0');
       this.repintar('[data-acc="reloj"]');
     } else if (a === 'ayuda-crono') { this.ayuda = !this.ayuda; this.repintar(`[data-acc="${this.ayuda ? 'cerrar-ayuda' : 'ayuda-crono'}"]`); }
     else if (a === 'cerrar-ayuda') { this.ayuda = false; this.repintar('[data-acc="ayuda-crono"]'); }
