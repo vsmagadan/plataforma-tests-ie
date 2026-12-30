@@ -9,6 +9,7 @@
 import { obtenerCatalogoSimulacrosIE, crearSimulacroIE, obtenerSimulacroIE, guardarRespuestaSimulacroIE, finalizarSimulacroIE } from 'backend/simulacros.web';
 import { obtenerHistorialIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE } from 'backend/incidencias.web';
+import { sinAccesoIE } from 'backend/acceso.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
 import { local } from 'wix-storage-frontend';
 import wixLocation from 'wix-location-frontend';
@@ -39,7 +40,13 @@ const api = {
   finalizar: finalizarSimulacroIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   async simulacros() {
-    const [simulacros, h] = await Promise.all([obtenerCatalogoSimulacrosIE(), obtenerHistorialIE({ limite: 20, offset: 0, estado: 'en_curso' })]);
+    let simulacros, h;
+    try {
+      [simulacros, h] = await Promise.all([obtenerCatalogoSimulacrosIE(), obtenerHistorialIE({ limite: 20, offset: 0, estado: 'en_curso' })]);
+    } catch (e) {
+      if (await sinAccesoIE().catch(() => false)) throw Object.assign(new Error('cuenta sin acceso'), { sinAcceso: true });
+      throw e;
+    }
     const enCurso = h.tests.find((t) => t.es_simulacro) || h.tests[0] || null;
     return { simulacros, enCurso };
   },

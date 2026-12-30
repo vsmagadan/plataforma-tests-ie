@@ -7,6 +7,7 @@
 //   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
 //           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>'
+//           | 'sin-acceso'
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
@@ -133,6 +134,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
 summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
 .estado{padding:72px 24px;text-align:center;color:#4A4F57;display:flex;flex-direction:column;gap:16px;align-items:center}
+.estado a{color:#A8454A;font-weight:600;overflow-wrap:anywhere}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container (max-width:700px){
   .wrap{padding:16px 12px 32px;gap:18px}
@@ -224,6 +226,9 @@ const memoria = {
   borrar(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } }
 };
 const ETIQUETA = { bien: 'Acertada', mal: 'Fallada', blanco: 'En blanco', anulada: 'Anulada', reserva: 'Reserva no usada' };
+
+// Lo ve quien entra con una cuenta sin acceso a los tests.
+const SIN_ACCESO = '<div class="estado" role="status"><div>Tu usuario no tiene acceso a la herramienta de test, lamentamos el inconveniente.<br>Si se trata de un error, por favor comunícanoslo escribiendo a <a href="mailto:tests@ingenierosdelestado.es">tests@ingenierosdelestado.es</a></div></div>';
 
 class PantallasIE extends HTMLElement {
   static get observedAttributes() { return ['datos', 'estado']; }
@@ -378,7 +383,8 @@ class PantallasIE extends HTMLElement {
   pintar() {
     const e = this.estado;
     let html;
-    if (e === 'cargando' || !this.datos) {
+    if (e === 'sin-acceso') html = SIN_ACCESO;
+    else if (e === 'cargando' || !this.datos) {
       const error = e.startsWith('error:') ? e.slice(6) : '';
       html = `<div class="estado" role="status">${error ? `<span>${esc(error)}</span><button class="b-sec" data-acc="salir">Volver al inicio</button>` : 'Cargando…'}</div>`;
     } else {
