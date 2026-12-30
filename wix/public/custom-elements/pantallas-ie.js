@@ -559,7 +559,7 @@ class PantallasIE extends HTMLElement {
     return `${cab}
       <div class="oscuro"><span class="eyebrow">Pendientes${donde}</span><div class="crono serif">${num(pend)}</div>${repaso}</div>
       <section class="panel" aria-labelledby="t-errs">
-        <div class="filtros"><label>Tema<select data-sel="tema"><option value="">Todos los temas</option>${temas.map((t) => `<option value="${esc(t.tema)}" ${t.tema === d.tema ? 'selected' : ''}>${esc(t.tema)} · ${esc(t.nombre)}</option>`).join('')}</select></label>
+        <div class="filtros"><label>Tema<select data-sel="tema"><option value="">Todos los temas</option>${temas.map((t) => `<option value="${esc(t.tema)}" ${t.tema === d.tema ? 'selected' : ''}>${t.nombre && t.nombre !== 'Tema ' + t.tema ? `${esc(t.tema)} · ${esc(t.nombre)}` : `Tema ${esc(t.tema)}`}</option>`).join('')}</select></label>
           <div class="chips" role="group" aria-label="Qué errores ver">${[['todos', 'Todas', pend + corr], ['pendientes', 'Falladas', pend], ['corregidos', 'Acertadas', corr]].map(([v, t, c]) => `<button class="chip" data-err="${v}" aria-pressed="${(d.estado || 'todos') === v}">${t} (${num(c)})</button>`).join('')}</div></div>
         <div class="cab"><h2 class="serif" id="t-errs">${tema ? `Tema ${esc(tema.tema)}` : 'Preguntas que has fallado'}</h2><span class="muted peq" role="status">${rango}</span></div>
         ${filas ? `<ul class="errs">${filas}</ul>` : '<p class="muted">No hay preguntas que mostrar con este filtro.</p>'}
