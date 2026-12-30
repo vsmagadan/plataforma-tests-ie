@@ -52,6 +52,7 @@ button:disabled{cursor:not-allowed}
 .lado .panel{padding:22px;gap:16px}
 .oscuro{background:#1F2328;color:#FAF8F5;border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
 .oscuro .eyebrow{color:#F0A9AB}.oscuro .muted{color:#C9CDD3}
+.eyebrow .det{text-transform:none;letter-spacing:normal;font-size:14px}
 .barra{height:8px;background:#EFEAE3;border-radius:4px;overflow:hidden}
 .barra>div{height:8px;background:#A8454A;border-radius:4px}
 .crono{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -442,7 +443,7 @@ class PantallasIE extends HTMLElement {
         <button class="b-prim" data-acc="entregar" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Corrigiendo…' : 'Entregar y ver la nota'}</button>
         <button class="b-sec" data-acc="no-entregar" ${this.ocupado ? 'disabled' : ''}>Seguir con el test</button></div>`
       : '<button class="b-osc" data-acc="pedir-entrega">Entregar test</button>';
-    return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))}</span><h1 class="serif">Pregunta ${this.i + 1} de ${ps.length}</h1>${sub ? `<p class="muted">${esc(sub)}</p>` : ''}</div>
+    return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))}${sub ? `: <span class="det">${esc(sub.charAt(0).toLowerCase() + sub.slice(1))}</span>` : ''}</span><h1 class="serif">Pregunta ${this.i + 1} de ${ps.length}</h1></div>
         <button class="b-sec" data-acc="salir">Guardar y salir</button></div>
       ${this.htmlError()}
       <div class="main">
