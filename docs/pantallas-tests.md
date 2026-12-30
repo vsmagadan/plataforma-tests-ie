@@ -29,8 +29,8 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 
 ## Cronómetro
 
-1. En cualquier test o simulacro sin límite, «Mostrar cronómetro» enseña el tiempo que el opositor lleva con el test abierto. Está oculto de entrada y es solo informativo: no entrega el test ni llega al servidor.
-2. La elección (`ie-cronometro`) y el tiempo de cada test (`ie-tiempo-<id>`) se guardan en el navegador. El tiempo se borra al ver el resultado.
+1. En cualquier test o simulacro sin límite, «Mostrar cronómetro» enseña el tiempo que el opositor lleva con el test abierto. Cuenta desde que empieza el test, aunque no se vea, y cada test empieza con él oculto; el botón alterna «Mostrar cronómetro» y «Ocultar cronómetro». Es solo informativo: no entrega el test ni llega al servidor.
+2. El tiempo de cada test (`ie-tiempo-<id>`) se guarda en el navegador y se borra al ver el resultado.
 3. En los simulacros con límite, el mismo bloque enseña el tiempo restante que marca el servidor. Se ve de entrada y se puede ocultar, con el aviso de que al acabar se entrega solo.
 4. El «?» explica que en el examen el cronómetro es responsabilidad del opositor.
 5. Al elegir simulacro, los botones dicen «Con límite de tiempo» y «Sin límite», para no confundirlos con mostrar el cronómetro.

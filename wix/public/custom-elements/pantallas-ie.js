@@ -315,8 +315,8 @@ class PantallasIE extends HTMLElement {
     if (nuevo) {
       this.ultimo = Date.now();
       // Con límite se ve de entrada, porque al acabar se entrega solo. Sin límite, solo si el opositor lo pide.
-      this.verReloj = this.fin ? true : memoria.leer('ie-cronometro') === '1';
-      this.llevado = t.preguntas.some((p) => p.respuesta != null) ? Number(memoria.leer('ie-tiempo-' + t.id)) || 0 : 0;
+      this.verReloj = Boolean(this.fin);
+      this.llevado = Number(memoria.leer('ie-tiempo-' + t.id)) || 0;
     }
   }
 
@@ -369,7 +369,7 @@ class PantallasIE extends HTMLElement {
     const fin = this.fin ? '<p class="muted peq">Al acabar el tiempo se entrega solo.</p>' : '';
     const bloque = this.verReloj
       ? `<div class="oscuro"><div class="fila"><span class="eyebrow">${this.fin ? 'Tiempo restante' : 'Tiempo que llevas'}</span>${ayuda}</div>
-          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar</button></div>${fin}</div>`
+          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar cronómetro</button></div>${fin}</div>`
       : `<div class="quieto"><div class="fila"><button class="chip" data-acc="reloj">Mostrar cronómetro</button>${ayuda}</div>${fin}</div>`;
     return `<div class="reloj">${bloque}${caja}</div>`;
   }
@@ -670,7 +670,6 @@ class PantallasIE extends HTMLElement {
     else if (a === 'blanco') this.responder(null);
     else if (a === 'reloj') {
       this.verReloj = !this.verReloj;
-      if (!this.fin) memoria.poner('ie-cronometro', this.verReloj ? '1' : '0');
       this.repintar('[data-acc="reloj"]');
     } else if (a === 'ayuda-crono') { this.ayuda = !this.ayuda; this.repintar(`[data-acc="${this.ayuda ? 'cerrar-ayuda' : 'ayuda-crono'}"]`); }
     else if (a === 'cerrar-ayuda') { this.ayuda = false; this.repintar('[data-acc="ayuda-crono"]'); }
