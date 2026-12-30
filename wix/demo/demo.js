@@ -26,7 +26,7 @@ function crearServidor() {
     temas.push({ codigo: String(c), bloque: b, preguntas: n, r, v: r, a: Math.round(r * (12 + (c * 53 + 17) % 83) / 100) });
   }));
   const tema = (c) => temas.find((t) => t.codigo === c);
-  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false }]));
+  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0 }]));
   const tests = new Map();
   let serie = 0;
   const base = { tests: 42, racha: 5 };
@@ -71,6 +71,7 @@ function crearServidor() {
       const primera = f.ultima == null;
       f.ultima = p.es_correcta;
       f.acertada = f.acertada || p.es_correcta;
+      if (!p.es_correcta) f.veces++;
       if (!sumar) return;
       const x = tema(p._q.tema);
       if (primera) x.v++;
@@ -122,24 +123,25 @@ function crearServidor() {
   const buscar = (id) => { const t = tests.get(id); if (!t) throw new Error('test desconocido'); return t; };
   const pausa = () => new Promise((r) => setTimeout(r, 120));
 
+  function crear({ modalidad, temas: pedidos, numero }) {
+    const pide = new Set(pedidos || []);
+    const f = [...ficha.values()];
+    const esta = (x) => !pide.size || pide.has(x.q.tema);
+    let fs;
+    if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
+    else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
+    else fs = [...f.filter(esta), ...f.filter((x) => !esta(x))]; // primero los temas pedidos
+    fs = fs.slice(0, Math.min(MAX, numero || MAX));
+    const repaso = modalidad && modalidad !== 'ordinario';
+    const t = nuevo(fs.map((x) => x.q), {});
+    if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
+    const otros = fs.some((x) => !esta(x));
+    return { test: publica(t), recortado: numero > fs.length, otros };
+  }
+
   return {
     enCurso, publica, terminados,
-    descartar() { const t = enCurso(); if (t) tests.delete(t.id); },
-    crear({ modalidad, temas: pedidos, numero }) {
-      const pide = new Set(pedidos || []);
-      const f = [...ficha.values()];
-      const esta = (x) => !pide.size || pide.has(x.q.tema);
-      let fs;
-      if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
-      else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
-      else fs = [...f.filter(esta), ...f.filter((x) => !esta(x))]; // primero los temas pedidos
-      fs = fs.slice(0, Math.min(MAX, numero || MAX));
-      const repaso = modalidad && modalidad !== 'ordinario';
-      const t = nuevo(fs.map((x) => x.q), {});
-      if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
-      const otros = fs.some((x) => !esta(x));
-      return { test: publica(t), recortado: numero > fs.length, otros };
-    },
+    crear,
     panel() {
       const c = enCurso();
       return {
@@ -168,6 +170,19 @@ function crearServidor() {
         if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); }
         return publica(t);
       },
+      async errores({ tema: t, estado, offset }) {
+        const todas = [...ficha.values()].filter((f) => f.veces);
+        const fs = todas.filter((f) => (!t || f.q.tema === t) && (!estado || estado === 'todos' || (f.ultima === false) === (estado === 'pendientes')))
+          .sort((x, y) => (y.ultima === false) - (x.ultima === false) || y.veces - x.veces || x.q.tema - y.q.tema);
+        const c = enCurso();
+        const cuenta = (cod, pend) => todas.filter((f) => f.q.tema === cod && (f.ultima === false) === pend).length;
+        return {
+          tema: t || null, estado: estado || 'todos', offset: offset || 0, limite: 25, total: fs.length, hay_mas: false, enCurso: c && { id: c.id },
+          errores: fs.map((f) => ({ tema: f.q.tema, enunciado: f.q.e, veces: f.veces, pendiente: f.ultima === false })),
+          temas: [...new Set(todas.map((f) => f.q.tema))].sort().map((cod) => ({ tema: cod, nombre: 'Bloque ' + cod[0], pendientes: cuenta(cod, true), corregidos: cuenta(cod, false) }))
+        };
+      },
+      repasar: async ({ temas: ts, numero }) => crear({ modalidad: 'errores', temas: ts, numero }).test,
       async incidencia() { throw new Error('no disponible en la demo'); },
       async historial({ filtro }) { return { tests: lista().filter((t) => filtro === 'todos' || t.estado === filtro).map((t) => ({ ...publica(t), respondidas: t.preguntas.filter((p) => p.respuesta != null).length })), offset: 0, limite: 20, hay_mas: false }; },
       async progreso() {
@@ -213,7 +228,6 @@ class PantallasDemo extends customElements.get('demo-pantallas-base') {
 }
 class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
-  htmlTarjetas(d) { return super.htmlTarjetas(d).replace('con o sin cronómetro', 'con o sin límite de tiempo'); }
   htmlMapa(d) { return super.htmlMapa(d).replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
   htmlCabecera(d) {
     return super.htmlCabecera(d).replace(/<h1 class="serif">[^<]*<\/h1>/, '<h1 class="serif">Tu panel</h1>')
@@ -228,7 +242,7 @@ const PASOS = [
   ['medida', 'Tests a tu medida', 'Eliges los temas, cuántas preguntas y de qué tipo.'],
   ['nota', 'Nota con los fallos descontados', 'Cada error resta un tercio de acierto.'],
   ['porque', 'Respuestas explicadas', 'Por qué es la correcta y en qué artículo está.'],
-  ['errores', 'Repaso de errores', 'Quedan pendientes hasta que los aciertas.'],
+  ['errores', 'Repaso de errores', 'La lista de lo que fallas, hasta que lo aciertas.'],
   ['mapa', 'Mapa del temario', 'Los 60 temas: qué dominas y qué no.'],
   ['simulacro', 'Simulacros de 110', 'Con 10 de reserva, con o sin límite de tiempo.']
 ];
@@ -262,7 +276,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .fin{background:#1F2328;color:#FAF8F5;padding:44px 0}
 .fin .w{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between}
 .fin h2{font-size:32px;line-height:1.15;font-weight:600}
-.fin p{color:#C9CDD3;margin-top:8px;max-width:640px}
+.fin p{color:#C9CDD3;margin-top:8px;text-wrap:pretty}
+@container (min-width:1000px){.fin p{white-space:nowrap}}
 @container (max-width:760px){
   .w{padding:0 16px}h1{font-size:36px}.intro{padding:32px 0 28px}
   .pasos{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:24px}
@@ -298,7 +313,7 @@ class DemoTestsIE extends HTMLElement {
       </div></header>
       <div class="tira" id="tira" hidden><div class="w"><span id="aviso" role="status"></span><button id="volver">Ver todo lo que puedes probar</button></div></div>
       <main class="zona" id="zona"><panel-opositor-demo id="panel"></panel-opositor-demo><pantallas-ie-demo id="pant" hidden></pantallas-ie-demo></main>
-      <footer class="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas y 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
+      <footer class="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas de los 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
         <div class="acc"><a class="b prim" id="enlace" target="_top">Ir a ingenierosdelestado.es</a></div></div></footer>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     this.$ = $;
@@ -312,6 +327,7 @@ class DemoTestsIE extends HTMLElement {
     $('panel').addEventListener('accion', (e) => { e.stopPropagation(); this.accionPanel(e.detail); });
     $('pant').addEventListener('accion', (e) => {
       e.stopPropagation();
+      if (e.detail.tipo === 'repasar') $('aviso').textContent = 'Las que aciertes ahora pasarán de «Fallada» a «Acertada» en tu lista de errores.';
       Promise.resolve(this.ctrl.accion(e)).then(() => this.revisarPaso());
     });
     this.inicio(false, true);
@@ -365,6 +381,11 @@ class DemoTestsIE extends HTMLElement {
     await this.ctrl.abrir(id);
     this.subir(this.$('tira'));
   }
+  async verErrores() {
+    this.ver('pant', this.acabado === this.ejemplo.id ? 'Errores de un opositor de ejemplo. Los que falles tú se añaden aquí.' : 'Tus errores se suman a los del opositor de ejemplo.');
+    await this.ctrl.errores();
+    this.subir(this.$('tira'));
+  }
   async verSimulacros() {
     this.ver('pant', 'Demo: simulacro corto, con las mismas reglas que el examen.');
     await this.ctrl.simulacros();
@@ -374,6 +395,7 @@ class DemoTestsIE extends HTMLElement {
   accionPanel(a) {
     if (a.tipo === 'crear') { if (a.modalidad === 'ordinario') this.hechos.add('medida'); this.crear(a); }
     else if (a.tipo === 'simulacros') this.verSimulacros();
+    else if (a.tipo === 'errores') this.verErrores();
     else if (a.tipo === 'historial') { this.ver('pant', 'Progreso de un opositor de ejemplo, más lo que has hecho tú.'); this.ctrl.progreso().then(() => this.subir(this.$('tira'))); }
     else this.seguir(a.testId);
   }
@@ -395,17 +417,7 @@ class DemoTestsIE extends HTMLElement {
     if (id === 'medida') return this.subir(panel.querySelector('.crear'));
     if (id === 'mapa') { this.hechos.add('mapa'); this.ver('panel', ''); return this.subir(panel.querySelector('.mapa')); }
     if (id === 'simulacro') return this.verSimulacros();
-    if (id === 'errores') {
-      this.srv.descartar();
-      if (!this.srv.panel().repaso.errores_pendientes) {
-        this.$('panel').setAttribute('datos', JSON.stringify(this.srv.panel()));
-        this.ver('panel', 'No te quedan errores pendientes: los has acertado todos. Falla alguna pregunta en un test y volverá aquí.');
-        return this.subir(this.$('tira'));
-      }
-      this.crear({ modalidad: 'errores', temas: [], numero: 0 });
-      this.$('aviso').textContent = 'Son los errores pendientes. Los que aciertes ahora desaparecen de la lista.';
-      return undefined;
-    }
+    if (id === 'errores') return this.verErrores();
     // Nota y explicaciones: el último test terminado, tuyo o del opositor de ejemplo.
     const t = this.srv.terminados()[0];
     this.hechos.add(id);

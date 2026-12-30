@@ -19,14 +19,14 @@ No llama a Wix ni a Supabase y no guarda nada. Atributo opcional `enlace`: desti
 1. Tests a tu medida: mapa y opciones del panel. Todos los tests son de 10 preguntas como máximo y la demo lo avisa.
 2. Nota con los fallos descontados: al entregar.
 3. Explicación y artículo: en la revisión.
-4. Repaso de errores: lo que falla el visitante queda pendiente hasta que lo acierta.
+4. Repaso de errores: «Mis errores» enseña la lista y lo que falla el visitante queda pendiente hasta que lo acierta.
 5. Mapa de los 60 temas: parte de un opositor de ejemplo y cambia con cada test.
 6. Simulacro: muestra de 8 + 2 de reserva y 10 minutos, con o sin límite de tiempo. Se indica que el real es de 110 y 2 horas.
 
 ## Antes de publicarla
 
 1. Visto bueno de Víc a las 10 preguntas.
-2. El cierre dice «Más de 9.000 preguntas», como el vídeo. El 30/12 hay 4.516 publicadas. Al cargar las demás, actualizar `PUBLICADAS` en `demo.js`.
+2. El cierre dice «Más de 9.000 preguntas de los 60 temas», por decisión de Víc. El 30/12 hay 4.516 publicadas. Al cargar las demás, actualizar `PUBLICADAS` en `demo.js`.
 
 ## En Wix
 
