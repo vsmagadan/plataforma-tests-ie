@@ -56,6 +56,12 @@ button:disabled{cursor:not-allowed}
 .barra>div{height:8px;background:#A8454A;border-radius:4px}
 .crono{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .crono.poco{color:#F0A9AB}
+.reloj{position:relative}
+.reloj .fila{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.reloj .oscuro .b-fant{padding:8px 14px;font-size:14px}
+.reloj .quieto{background:#fff;border:1px solid #E8E2DA;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.ayuda-b{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:#fff;color:#1F2328;border:1px solid #857A6F;font-size:17px}
+.ayuda{position:absolute;z-index:5;top:calc(100% + 8px);right:0;width:min(360px,100%);background:#fff;color:#1F2328;border:1px solid #857A6F;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 32px rgba(31,35,40,.22);font-size:15px}
 .enun{font-size:21px;line-height:1.45;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
 .ops{display:flex;flex-direction:column;gap:10px}
 .op{display:flex;align-items:flex-start;gap:14px;width:100%;text-align:left;background:#fff;color:#1F2328;border:1px solid #D5CCC1;border-radius:12px;padding:12px 16px;font-weight:500;font-size:16px;overflow-wrap:anywhere}
@@ -131,9 +137,10 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
   .oscuro{padding:18px}
   .enun{font-size:18px}
   .pie-test button{flex:1 1 40%}
-  .main:has(#crono) .lado{display:contents}
-  .main:has(#crono) .lado .oscuro{order:-1;width:100%;padding:14px 18px;gap:6px}
-  .main:has(#crono) .lado .panel{width:100%}
+  .main:has(.reloj) .lado{display:contents}
+  .main:has(.reloj) .reloj{order:-1;width:100%}
+  .reloj .oscuro{padding:14px 18px;gap:6px}
+  .main:has(.reloj) .lado .panel{width:100%}
   .tema{grid-template-columns:40px minmax(0,1fr) 52px}
   .tema .barra{grid-column:2/4;grid-row:2}
 }
@@ -198,6 +205,12 @@ function resultado(p) {
   if (p.computable === false) return 'reserva';
   return p.respuesta == null ? 'blanco' : p.es_correcta ? 'bien' : 'mal';
 }
+// Lo que el opositor elige sobre el cronómetro y el tiempo que lleva se guardan en su navegador.
+const memoria = {
+  leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  poner(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
+  borrar(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } }
+};
 const ETIQUETA = { bien: 'Acertada', mal: 'Fallada', blanco: 'En blanco', anulada: 'Anulada', reserva: 'Reserva no usada' };
 
 class PantallasIE extends HTMLElement {
@@ -222,10 +235,14 @@ class PantallasIE extends HTMLElement {
     this.cronometro = true;
     this.fin = null;
     this.vencido = false;
+    this.verReloj = false;
+    this.ayuda = false;
+    this.llevado = 0;
   }
 
   connectedCallback() {
     this.addEventListener('keydown', this.onTecla);
+    this.ultimo = Date.now();
     this.pintar();
     this.arrancarReloj();
   }
@@ -233,15 +250,18 @@ class PantallasIE extends HTMLElement {
   disconnectedCallback() {
     this.removeEventListener('keydown', this.onTecla);
     clearInterval(this.tic);
+    this.guardarTiempo();
   }
 
   attributeChangedCallback(nombre, _ant, valor) {
     if (nombre === 'datos') {
       const antes = this.clave();
+      this.guardarTiempo();
       try { this.datos = valor ? JSON.parse(valor) : null; } catch (e) { this.datos = null; }
       const cambia = this.clave() !== antes;
       if (cambia) { this.reiniciar(); this.focoTitulo = this.isConnected; }
       if (this.datos && this.datos.vista === 'test') this.prepararTest(cambia);
+      if (this.datos && this.datos.vista === 'resultado') memoria.borrar('ie-tiempo-' + this.datos.test.id);
       this.pintar();
       this.arrancarReloj();
       if (cambia && this.isConnected && this.datos) {
@@ -271,9 +291,15 @@ class PantallasIE extends HTMLElement {
       const k = t.preguntas.findIndex((p) => p.respuesta == null);
       this.i = k < 0 ? 0 : k;
     }
-    // Sin fecha límite no hay cronómetro, aunque el servidor mande 0 segundos restantes.
+    // Sin fecha límite no hay cuenta atrás, aunque el servidor mande 0 segundos restantes.
     this.fin = t.es_simulacro && t.fecha_limite ? Date.now() + Number(t.segundos_restantes) * 1000 : null;
     this.vencido = false;
+    if (nuevo) {
+      this.ultimo = Date.now();
+      // Con límite se ve de entrada, porque al acabar se entrega solo. Sin límite, solo si el opositor lo pide.
+      this.verReloj = this.fin ? true : memoria.leer('ie-cronometro') === '1';
+      this.llevado = t.preguntas.some((p) => p.respuesta != null) ? Number(memoria.leer('ie-tiempo-' + t.id)) || 0 : 0;
+    }
   }
 
   get estado() { return this.getAttribute('estado') || ''; }
@@ -284,22 +310,50 @@ class PantallasIE extends HTMLElement {
   }
 
   // ---------- cronómetro ----------
+  get enTest() { return Boolean(this.datos && this.datos.vista === 'test'); }
+
   arrancarReloj() {
     clearInterval(this.tic);
-    if (!this.fin || !this.isConnected) return;
+    if (!this.enTest || !this.isConnected) return;
+    this.ultimo = Date.now();
     this.tic = setInterval(() => this.pasoReloj(), 500);
     this.pasoReloj();
   }
 
+  // Sin límite cuenta el tiempo con el test abierto; con límite, lo que queda según el servidor.
   pasoReloj() {
-    const s = Math.max(0, Math.ceil((this.fin - Date.now()) / 1000));
+    const ahora = Date.now();
+    if (this.clientWidth) this.llevado += ahora - this.ultimo;
+    this.ultimo = ahora;
+    if (!this.fin && ahora - (this.guardadoEn || 0) > 5000) this.guardarTiempo();
+    const s = this.fin ? Math.max(0, Math.ceil((this.fin - ahora) / 1000)) : Math.floor(this.llevado / 1000);
     const el = this.shadowRoot.getElementById('crono');
-    if (el) { el.textContent = reloj(s); el.classList.toggle('poco', s <= 300); }
-    if (s === 0 && !this.vencido) {
+    if (el) { el.textContent = reloj(s); el.classList.toggle('poco', Boolean(this.fin) && s <= 300); }
+    if (this.fin && s === 0 && !this.vencido) {
       this.vencido = true;
       clearInterval(this.tic);
       this.emitir({ tipo: 'tiempo', testId: this.datos.test.id });
     }
+  }
+
+  guardarTiempo() {
+    if (!this.enTest || this.fin) return;
+    this.guardadoEn = Date.now();
+    memoria.poner('ie-tiempo-' + this.datos.test.id, String(Math.round(this.llevado)));
+  }
+
+  htmlReloj() {
+    const ayuda = `<button class="ayuda-b" data-acc="ayuda-crono" aria-expanded="${this.ayuda}" aria-label="Sobre el cronómetro">?</button>`;
+    const caja = this.ayuda ? `<div class="ayuda" role="dialog" aria-labelledby="t-ayuda"><h2 class="serif" id="t-ayuda" style="font-size:19px">El tiempo, por tu cuenta</h2>
+        <p>En el examen, el cronómetro es responsabilidad tuya.</p>
+        <p>Para practicar en condiciones lo más reales posibles, cuenta el tiempo de estos tests por tu cuenta, fuera de la herramienta.</p>
+        <button class="b-osc" data-acc="cerrar-ayuda">Entendido</button></div>` : '';
+    const fin = this.fin ? '<p class="muted peq">Al acabar el tiempo se entrega solo.</p>' : '';
+    const bloque = this.verReloj
+      ? `<div class="oscuro"><div class="fila"><span class="eyebrow">${this.fin ? 'Tiempo restante' : 'Tiempo que llevas'}</span>${ayuda}</div>
+          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar</button></div>${fin}</div>`
+      : `<div class="quieto"><div class="fila"><button class="chip" data-acc="reloj">Mostrar cronómetro</button>${ayuda}</div>${fin}</div>`;
+    return `<div class="reloj">${bloque}${caja}</div>`;
   }
 
   // ---------- pintado ----------
@@ -316,7 +370,7 @@ class PantallasIE extends HTMLElement {
     const foco = this.selectorFoco();
     this.shadowRoot.innerHTML = `<style>${ESTILOS}</style>${html}`;
     this.enlazar(this.shadowRoot);
-    if (this.fin && !this.vencido) this.pasoReloj();
+    if (this.enTest && this.isConnected && !this.vencido) this.pasoReloj();
     const titulo = this.focoTitulo && this.shadowRoot.querySelector('h1');
     if (titulo) this.focoTitulo = false;
     this.enfocar(titulo ? 'h1' : foco);
@@ -385,7 +439,7 @@ class PantallasIE extends HTMLElement {
           <div class="guard" id="guard" role="status">${this.htmlGuardado()}</div>
         </section>
         <aside class="lado">
-          ${this.fin ? '<div class="oscuro"><span class="eyebrow">Tiempo restante</span><div class="crono serif" id="crono" role="timer"></div><p class="muted peq">Al llegar a cero se entrega solo.</p></div>' : ''}
+          ${this.htmlReloj()}
           <div class="panel">
             <div style="display:flex;flex-direction:column;gap:8px"><b>${num(hechas)} de ${num(ps.length)} respondidas</b><div class="barra" role="progressbar" aria-label="Respondidas" aria-valuemin="0" aria-valuemax="${ps.length}" aria-valuenow="${hechas}"><div style="width:${100 * hechas / ps.length}%"></div></div></div>
             ${ps.length > 50 ? `<details ${this.mapaAbierto ? 'open' : ''} id="mapa"><summary>Ver todas las preguntas</summary>${mapa}</details>` : mapa}
@@ -506,14 +560,14 @@ class PantallasIE extends HTMLElement {
   htmlSimulacros() {
     const d = this.datos;
     const c = d.enCurso;
-    const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene cronómetro, el tiempo sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
+    const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene límite de tiempo, sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
     const tarjetas = (d.simulacros || []).map((s) => {
       const abierto = this.elegido === s.codigo;
       const min = s.tiempo_segundos ? duracion(s.tiempo_segundos) : 'Sin límite';
       const crono = s.permite_sin_cronometro && s.tiempo_segundos;
       let pie;
       if (!s.disponible) pie = '<p class="muted peq">Aún no hay preguntas suficientes en tus temas para este simulacro.</p>';
-      else if (abierto) pie = `<div class="form">${crono ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="peq" id="l-cr"><b>Tiempo</b></span><div class="seg" role="group" aria-labelledby="l-cr"><button data-crono="1" aria-pressed="${this.cronometro}">Con cronómetro</button><button data-crono="0" aria-pressed="${!this.cronometro}">Sin cronómetro</button></div></div>` : ''}
+      else if (abierto) pie = `<div class="form">${crono ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="peq" id="l-cr"><b>Tiempo</b></span><div class="seg" role="group" aria-labelledby="l-cr"><button data-crono="1" aria-pressed="${this.cronometro}">Con límite de tiempo</button><button data-crono="0" aria-pressed="${!this.cronometro}">Sin límite</button></div></div>` : ''}
           <p class="peq">${s.tiempo_segundos && (this.cronometro || !crono) ? `Tendrás ${esc(min)}. El tiempo empieza al pulsar y no se detiene aunque salgas.` : 'Sin límite de tiempo: puedes salir y seguir otro día.'}</p>
           <button class="b-prim" data-acc="crear-sim" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : 'Empezar ahora'}</button><button class="b-sec" data-acc="cerrar-sim" ${this.ocupado ? 'disabled' : ''}>Cancelar</button></div>`;
       else pie = `<button class="b-prim" style="align-self:flex-start" data-sim="${esc(s.codigo)}" ${c ? 'disabled' : ''}>Hacer este simulacro</button>`;
@@ -556,6 +610,12 @@ class PantallasIE extends HTMLElement {
     else if (a === 'ant') this.ir(this.i - 1, 'h1');
     else if (a === 'marcar') { const p = t.preguntas[this.i]; p.revision = !p.revision; this.guardar(p, '[data-acc="marcar"]'); }
     else if (a === 'blanco') this.responder(null);
+    else if (a === 'reloj') {
+      this.verReloj = !this.verReloj;
+      if (!this.fin) memoria.poner('ie-cronometro', this.verReloj ? '1' : '0');
+      this.repintar('[data-acc="reloj"]');
+    } else if (a === 'ayuda-crono') { this.ayuda = !this.ayuda; this.repintar(`[data-acc="${this.ayuda ? 'cerrar-ayuda' : 'ayuda-crono'}"]`); }
+    else if (a === 'cerrar-ayuda') { this.ayuda = false; this.repintar('[data-acc="ayuda-crono"]'); }
     else if (a === 'pedir-entrega') { this.confirmando = true; this.repintar('[data-acc="entregar"]'); }
     else if (a === 'no-entregar') { this.confirmando = false; this.repintar('[data-acc="pedir-entrega"]'); }
     else if (a === 'entregar') this.emitir({ tipo: 'entregar', testId: t.id });
@@ -593,6 +653,7 @@ class PantallasIE extends HTMLElement {
 
   // Teclado durante el test: A–D responde y las flechas cambian de pregunta.
   onTecla(e) {
+    if (e.key === 'Escape' && this.ayuda) { e.preventDefault(); this.accion('cerrar-ayuda'); return; }
     if (!this.datos || this.datos.vista !== 'test' || this.confirmando || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     if (LETRAS.includes(k)) { e.preventDefault(); this.responder(k); }
