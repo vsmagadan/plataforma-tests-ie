@@ -732,8 +732,8 @@ class PantallasIE extends HTMLElement {
     if (nuevo) {
       this.ultimo = Date.now();
       // Con límite se ve de entrada, porque al acabar se entrega solo. Sin límite, solo si el opositor lo pide.
-      this.verReloj = this.fin ? true : memoria.leer('ie-cronometro') === '1';
-      this.llevado = t.preguntas.some((p) => p.respuesta != null) ? Number(memoria.leer('ie-tiempo-' + t.id)) || 0 : 0;
+      this.verReloj = Boolean(this.fin);
+      this.llevado = Number(memoria.leer('ie-tiempo-' + t.id)) || 0;
     }
   }
 
@@ -786,7 +786,7 @@ class PantallasIE extends HTMLElement {
     const fin = this.fin ? '<p class="muted peq">Al acabar el tiempo se entrega solo.</p>' : '';
     const bloque = this.verReloj
       ? `<div class="oscuro"><div class="fila"><span class="eyebrow">${this.fin ? 'Tiempo restante' : 'Tiempo que llevas'}</span>${ayuda}</div>
-          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar</button></div>${fin}</div>`
+          <div class="fila"><div class="crono serif" id="crono" role="timer"></div><button class="b-fant" data-acc="reloj">Ocultar cronómetro</button></div>${fin}</div>`
       : `<div class="quieto"><div class="fila"><button class="chip" data-acc="reloj">Mostrar cronómetro</button>${ayuda}</div>${fin}</div>`;
     return `<div class="reloj">${bloque}${caja}</div>`;
   }
@@ -1087,7 +1087,6 @@ class PantallasIE extends HTMLElement {
     else if (a === 'blanco') this.responder(null);
     else if (a === 'reloj') {
       this.verReloj = !this.verReloj;
-      if (!this.fin) memoria.poner('ie-cronometro', this.verReloj ? '1' : '0');
       this.repintar('[data-acc="reloj"]');
     } else if (a === 'ayuda-crono') { this.ayuda = !this.ayuda; this.repintar(`[data-acc="${this.ayuda ? 'cerrar-ayuda' : 'ayuda-crono'}"]`); }
     else if (a === 'cerrar-ayuda') { this.ayuda = false; this.repintar('[data-acc="ayuda-crono"]'); }
@@ -1461,11 +1460,12 @@ function crearServidor() {
   const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0 }]));
   const tests = new Map();
   let serie = 0;
+  const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
   const base = { tests: 42, racha: 5 };
   const hace = (dias, h) => { const d = new Date(Date.now() - dias * 864e5); d.setHours(h, 40, 0, 0); return d; };
 
   function nuevo(qs, extra) {
-    const id = 'demo-' + (++serie);
+    const id = 'demo-' + visita + '-' + (++serie);
     const t = {
       id, estado: 'en_curso', tipo: 'multitema', numero_preguntas: qs.length, penalizacion: 0.3333,
       configuracion: { temas: [...new Set(qs.map((q) => q.tema))].sort() }, fecha_inicio: new Date().toISOString(),

@@ -29,11 +29,12 @@ function crearServidor() {
   const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0 }]));
   const tests = new Map();
   let serie = 0;
+  const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
   const base = { tests: 42, racha: 5 };
   const hace = (dias, h) => { const d = new Date(Date.now() - dias * 864e5); d.setHours(h, 40, 0, 0); return d; };
 
   function nuevo(qs, extra) {
-    const id = 'demo-' + (++serie);
+    const id = 'demo-' + visita + '-' + (++serie);
     const t = {
       id, estado: 'en_curso', tipo: 'multitema', numero_preguntas: qs.length, penalizacion: 0.3333,
       configuracion: { temas: [...new Set(qs.map((q) => q.tema))].sort() }, fecha_inicio: new Date().toISOString(),
