@@ -61,3 +61,10 @@ Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») est�
 Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
 En Wix cambian cuatro archivos y se añade uno: `backend/cancelar.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pages/zf7k0.js` (`wix/pages/simulacros.js`), `public/pantallas-controlador.js` y `pantallas-ie.js`.
+
+## Cuentas sin acceso
+
+Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuenta sin acceso ve «Tu usuario no tiene acceso a la herramienta de test…» con el correo tests@ingenierosdelestado.es.
+
+1. Solo cuando la carga falla, la página pregunta a `sinAccesoIE` (`backend/acceso.web.js`), que llama a `ie_alumno_autorizado`.
+2. Si el fallo es otro (conexión, servidor) o no se puede saber, sale el mensaje de siempre, para no decirle a un opositor con acceso que no lo tiene.

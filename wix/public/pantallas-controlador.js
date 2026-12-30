@@ -72,7 +72,8 @@ export function crearControlador(el, api, nav) {
       await fn();
     } catch (e) {
       console.error('[IE TESTS] pantallas: ' + (e && e.message));
-      estado('error:' + mensaje);
+      // Solo la página sabe si es la cuenta la que no tiene acceso.
+      estado(e && e.sinAcceso ? 'sin-acceso' : 'error:' + mensaje);
     } finally {
       ocupado = false;
     }

@@ -6,7 +6,7 @@
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
 //   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
-// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' para mostrar avisos.
+// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos.
 
 const ESTILOS = `
 :host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
@@ -94,6 +94,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .link:hover{color:#7E3236;text-decoration:underline}
 .vacio{color:#4A4F57;font-size:14px}
 .estado{padding:48px 0;text-align:center;color:#4A4F57}
+.estado a{color:#A8454A;font-weight:600;overflow-wrap:anywhere}
 .oculto{display:none!important}
 @container (max-width:700px){
   .wrap{padding:16px 12px 32px}
@@ -158,6 +159,9 @@ function colorDominio(d) {
   return { bg: '#1E4C7A', fg: '#FFFFFF' };
 }
 
+// Lo ve quien entra con una cuenta sin acceso a los tests.
+const SIN_ACCESO = '<div class="estado" role="status"><div>Tu usuario no tiene acceso a la herramienta de test, lamentamos el inconveniente.<br>Si se trata de un error, por favor comunícanoslo escribiendo a <a href="mailto:tests@ingenierosdelestado.es">tests@ingenierosdelestado.es</a></div></div>';
+
 class PanelOpositor extends HTMLElement {
   static get observedAttributes() { return ['datos', 'estado']; }
 
@@ -208,6 +212,7 @@ class PanelOpositor extends HTMLElement {
   pintar() {
     const raiz = this.shadowRoot;
     const estado = this.getAttribute('estado') || '';
+    if (estado === 'sin-acceso') { raiz.innerHTML = `<style>${ESTILOS}</style>${SIN_ACCESO}`; return; }
     if (!this.datos) {
       const msg = estado.startsWith('error:') ? esc(estado.slice(6)) : 'Cargando tu panel…';
       raiz.innerHTML = `<style>${ESTILOS}</style><div class="estado" role="status">${msg}</div>`;
