@@ -1564,7 +1564,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .tira{background:#F1ECE5;border-bottom:1px solid #E8E2DA;font-size:14px}
 .tira .w{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between;min-height:52px;padding-top:4px;padding-bottom:4px}
 .tira button{min-height:44px;padding:8px 0;background:none;color:#A8454A;font-size:14px}
-.zona{max-width:1240px;margin:0 auto;scroll-margin-top:90px}
+.zona{max-width:1240px;margin:0 auto}
 .fin{background:#1F2328;color:#FAF8F5;padding:44px 0}
 .fin .w{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;justify-content:space-between}
 .fin h2{font-size:32px;line-height:1.15;font-weight:600}
@@ -1636,7 +1636,11 @@ class DemoTestsIE extends HTMLElement {
     $('empezar').textContent = this.srv.enCurso() ? 'Seguir con el test' : 'Empezar el test';
     this.shadowRoot.querySelectorAll('[data-paso]').forEach((b) => { b.querySelector('i').textContent = this.hechos.has(b.dataset.paso) ? '✓ Probado' : ''; });
   }
-  subir(el) { el.scrollIntoView({ block: 'start' }); }
+  // Deja sitio a la cabecera fija de la web: 86 px en ordenador y 135 en móvil.
+  subir(el) {
+    el.style.scrollMarginTop = this.clientWidth <= 760 ? '145px' : '96px';
+    el.scrollIntoView({ block: 'start' });
+  }
 
   inicio(alPanel, primera) {
     const nuevo = this.srv.terminados()[0];
@@ -1689,6 +1693,7 @@ class DemoTestsIE extends HTMLElement {
     if (t.es_simulacro) this.hechos.add('simulacro');
     if (t.configuracion.modalidad === 'errores') this.hechos.add('errores');
     this.$('aviso').textContent = 'Al volver al inicio verás tu mapa actualizado y tus errores pendientes.';
+    this.subir(this.$('tira'));
   }
 
   async paso(id) {
