@@ -22,7 +22,7 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 
 ## Estado (30/12/2026)
 
-1. Publicado (revisión 1441, 30/12): las pantallas, el saludo con el nombre de pila («Hola Víctor,») y la demo (/testprueba). En el borrador, sin publicar (revisión 1446): cronómetro, enlace al test a medias, cabecera «MULTITEMA: 10 temas», «Desmarcar para revisar» y la lista de errores del PR 7.
+1. Publicado (revisión 1447, 30/12): las pantallas, el saludo con el nombre de pila («Hola Víctor,»), la demo (/testprueba), cronómetro, enlace al test a medias, cabecera «MULTITEMA: 10 temas», «Desmarcar para revisar» y la lista de errores del PR 7.
 2. Visto en la vista previa, en ordenador y móvil y con datos reales: panel, resultado de un simulacro terminado, «Mi progreso» y la página de simulacros sin ninguno abierto.
 3. Probado solo con datos inventados: responder, guardar con fallos de red, entregar, simulacro de 110, cronómetro y avisos de errores. En Wix no se ha creado ningún test, porque escribe en la base de datos real.
 4. La opción «sin cronómetro» no aparece hasta que se aplique el PR 4 en Supabase.
