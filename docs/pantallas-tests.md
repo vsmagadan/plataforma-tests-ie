@@ -26,3 +26,11 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 2. Visto en la vista previa, en ordenador y móvil y con datos reales: panel, resultado de un simulacro terminado, «Mi progreso» y la página de simulacros sin ninguno abierto.
 3. Probado solo con datos inventados: responder, guardar con fallos de red, entregar, simulacro de 110, cronómetro y avisos de errores. En Wix no se ha creado ningún test, porque escribe en la base de datos real.
 4. La opción «sin cronómetro» no aparece hasta que se aplique el PR 4 en Supabase.
+
+## Cronómetro
+
+1. En cualquier test o simulacro sin límite, «Mostrar cronómetro» enseña el tiempo que el opositor lleva con el test abierto. Está oculto de entrada y es solo informativo: no entrega el test ni llega al servidor.
+2. La elección (`ie-cronometro`) y el tiempo de cada test (`ie-tiempo-<id>`) se guardan en el navegador. El tiempo se borra al ver el resultado.
+3. En los simulacros con límite, el mismo bloque enseña el tiempo restante que marca el servidor. Se ve de entrada y se puede ocultar, con el aviso de que al acabar se entrega solo.
+4. El «?» explica que en el examen el cronómetro es responsabilidad del opositor.
+5. Al elegir simulacro, los botones dicen «Con límite de tiempo» y «Sin límite», para no confundirlos con mostrar el cronómetro.
