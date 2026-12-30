@@ -239,7 +239,7 @@ class PanelOpositor extends HTMLElement {
       </div>` : '';
     return `<div class="fila"><div class="saludo">
         <span class="eyebrow">Primer ejercicio · IIE</span>
-        <h1 class="serif">Hola${d.nombre ? ', ' + esc(d.nombre) : ''}</h1>
+        <h1 class="serif">Hola${d.nombre ? ' ' + esc(d.nombre) + ',' : ''}</h1>
         <p class="sub">${frase}</p>
       </div>${curso}</div>`;
   }

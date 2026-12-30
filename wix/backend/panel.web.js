@@ -20,17 +20,30 @@ function rpc(nombre, parametros) {
   return sbRpc(nombre, parametros);
 }
 
+// Cuentas de la academia cuyo nombre en Wix no es el de una persona.
+const NOMBRES = {
+  '539ae645-991b-4da8-a7e0-268465635f5b': 'Víctor',
+  '4a495973-1112-464b-890d-76a7dd26f63c': 'Víctor'
+};
+
+// Primer nombre para el saludo. Vacío si lo que hay es un usuario o el nombre de una cuenta.
+function nombrePila(texto) {
+  const n = String(texto || '').trim().split(/\s+/)[0].replace(/(\p{Ll})\p{Lu}.*$/u, '$1');
+  if (!/^\p{L}[\p{L}'’-]+$/u.test(n) || /^cuenta$/i.test(n)) return '';
+  return n === n.toLowerCase() || n === n.toUpperCase() ? n[0].toUpperCase() + n.slice(1).toLowerCase() : n;
+}
+
 async function miembro() {
   // obtenerMiembroIE valida la cuenta (estado APPROVED) igual que el resto de la plataforma.
   const { id } = await obtenerMiembroIE();
   let nombre = '';
   try {
     const m = await currentMember.getMember({ fieldsets: ['FULL'] });
-    nombre = (m && m.contactDetails && m.contactDetails.firstName) || (m && m.profile && m.profile.nickname) || '';
+    nombre = NOMBRES[id] || nombrePila(m && m.contactDetails && m.contactDetails.firstName) || nombrePila(m && m.profile && m.profile.nickname);
   } catch (e) {
     nombre = '';
   }
-  return { wixId: id, nombre: String(nombre).trim().split(' ')[0] };
+  return { wixId: id, nombre };
 }
 
 function fechaCorta(iso) {
