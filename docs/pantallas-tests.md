@@ -20,9 +20,9 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 4. En ordenador, el elemento mide 600 px de alto y su estado 601. En móvil ocupan 304 px de ancho.
 5. En `backend/simulacros.web.js`, que no está en el repositorio, `crearSimulacroIE` añade `p_cronometro: false` a la llamada solo cuando se pide sin cronómetro. Con cronómetro la llamada es la de siempre, así que funciona antes y después del PR 4.
 
-## Estado (29/12/2026)
+## Estado (30/12/2026)
 
-1. Las pantallas están publicadas (revisión 1430). El saludo con el nombre de pila («Hola Víctor,») y la página de la demo (/testprueba) están en el borrador (revisión 1437), sin publicar.
+1. Publicado (revisión 1441, 30/12): las pantallas, el saludo con el nombre de pila («Hola Víctor,») y la demo (/testprueba). En el borrador, sin publicar (revisión 1446): cronómetro, enlace al test a medias, cabecera «MULTITEMA: 10 temas», «Desmarcar para revisar» y la lista de errores del PR 7.
 2. Visto en la vista previa, en ordenador y móvil y con datos reales: panel, resultado de un simulacro terminado, «Mi progreso» y la página de simulacros sin ninguno abierto.
 3. Probado solo con datos inventados: responder, guardar con fallos de red, entregar, simulacro de 110, cronómetro y avisos de errores. En Wix no se ha creado ningún test, porque escribe en la base de datos real.
 4. La opción «sin cronómetro» no aparece hasta que se aplique el PR 4 en Supabase.
