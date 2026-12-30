@@ -45,6 +45,6 @@ Pedida por Víc el 30/12/2026. Se abre desde la tarjeta «Repasar errores» del 
 4. Los datos salen de `ie_lista_errores`, que usa el mismo estado que el repaso (`ie_estado_aprendizaje`): cuentan los tests ya entregados y el número coincide con el del panel. Una pregunta en blanco no cambia de estado.
 5. Si se corrige una pregunta y cambia de versión, sus fallos anteriores dejan de contar, igual que en el repaso. Una pregunta retirada desaparece de la lista.
 
-Orden de puesta en marcha: primero `supabase/migrations/20261230170000_lista_errores.sql` y después Wix. Al revés, la lista daría un aviso de error.
+Orden de puesta en marcha: primero `supabase/migrations/20261230160236_lista_errores.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
 En Wix cambian cuatro archivos y se añade uno: `backend/errores.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pantallas-controlador.js`, `pantallas-ie.js` y `panel-opositor.js`.

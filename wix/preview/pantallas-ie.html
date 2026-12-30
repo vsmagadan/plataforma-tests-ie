@@ -62,7 +62,7 @@ const api = {
       incidencias: [{ tema: '112', estado: 'resuelta', enunciado: BASE[0][0], comentario: 'La opción D también podría valer.', respuesta_preparador: 'Gracias. Es del contencioso; hemos aclarado el enunciado.', fecha_creacion: '2026-12-14T10:00:00Z' }] }; },
   async errores({ tema, estado, offset }) {
     window.llamadas.push({ errores: { tema, estado, offset } }); await espera(); if (window.fallar) throw new Error('sin red');
-    const nombres = { 112: 'El procedimiento administrativo común', 115: 'Los contratos del sector público', 203: 'Sistemas de producción y logística' };
+    const nombres = { 112: 'El procedimiento administrativo común', 115: 'Los contratos del sector público', 203: 'Tema 203' };
     const de = (t) => fallos.filter((e) => e.tema === t);
     const f = fallos.filter((e) => (!tema || e.tema === tema) && (estado === 'todos' || e.pendiente === (estado === 'pendientes'))).sort((a, b) => b.pendiente - a.pendiente || b.veces - a.veces || a.tema - b.tema);
     return { tema, estado, offset, limite: 25, total: f.length, hay_mas: f.length > offset + 25, enCurso: window.medias ? { id: 'a' } : null, errores: f.slice(offset, offset + 25).map(({ n, ...e }) => e),
