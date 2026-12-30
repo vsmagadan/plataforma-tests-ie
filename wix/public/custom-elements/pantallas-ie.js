@@ -537,7 +537,7 @@ class PantallasIE extends HTMLElement {
     const offset = Number(h.offset) || 0;
     const limite = Number(h.limite) || 20;
     const inc = d.incidencias || [];
-    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mi progreso</h1></div><button class="b-prim" data-acc="salir">Volver al inicio</button></div>
+    return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Mi progreso</h1></div><button class="b-prim" data-acc="salir">Volver al inicio</button></div>
       ${this.htmlError()}
       <div class="panel"><div class="kpis">
         <div class="kpi"><b class="serif">${num(s.tests_finalizados)}</b><small>tests terminados</small></div>
@@ -575,7 +575,7 @@ class PantallasIE extends HTMLElement {
       return `<div class="panel"><h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
         <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd><dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
     }).join('');
-    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
+    return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
       ${this.htmlError()}${cont}
       ${tarjetas ? `<div class="tarjetas">${tarjetas}</div>` : '<div class="panel"><h2 class="serif">Ahora no hay simulacros abiertos</h2><p class="muted">Mientras tanto puedes montar un test con los temas que elijas.</p></div>'}`;
   }
