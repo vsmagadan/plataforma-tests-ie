@@ -1,24 +1,24 @@
 // Pantallas de la plataforma de test IE: hacer el test, resultado y revisión,
-// progreso e historial, y simulacros. Elemento personalizado de Wix: <pantallas-ie>.
+// lista de errores, progreso e historial, y simulacros. Elemento personalizado de Wix: <pantallas-ie>.
 // Mismo estilo que <panel-opositor>. Solo pinta: quien habla con Supabase es la página,
 // a través de public/pantallas-controlador.js.
 //
 // Entrada:
-//   datos   JSON { vista: 'test'|'resultado'|'progreso'|'simulacros', ... }
+//   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
 //           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>'
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
 //   abrir { testId } | historial { offset, filtro } | incidencia { testId, preguntaId, motivo, comentario }
-//   crear-simulacro { codigo, cronometro }
+//   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero }
 
 // Todo dentro de una función: comparte página con panel-opositor.js, que usa los mismos nombres.
 (() => {
 const ESTILOS = `
 :host{display:block;scroll-margin-top:130px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
 *{box-sizing:border-box}
-[id^="p-"]{scroll-margin-top:130px}
+[id^="p-"],#t-errs{scroll-margin-top:130px}
 .serif{font-family:"Source Serif 4",Georgia,"Times New Roman",serif}
 .wrap{display:flex;flex-direction:column;gap:24px;padding:24px 24px 48px}
 .eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;color:#A8454A;text-transform:uppercase}
@@ -110,6 +110,13 @@ select,textarea{width:100%;background:#fff;color:#1F2328;border:1px solid #857A6
 .tema{display:grid;grid-template-columns:44px minmax(0,1fr) 120px 56px;gap:4px 14px;align-items:center;padding:10px 0;border-top:1px solid #EFEAE3;font-size:14px}
 .tema .barra>div{background:#1E4C7A}
 .tema .pct{text-align:right}
+.filtros{display:flex;gap:16px 24px;flex-wrap:wrap;align-items:flex-end}
+.filtros label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:1 1 260px;max-width:460px;min-width:0}
+.errs{list-style:none;margin:0;padding:0}
+.err{display:grid;grid-template-columns:52px minmax(0,1fr) 84px 88px;gap:4px 16px;align-items:start;padding:16px 0;border-top:1px solid #EFEAE3}
+.err p{overflow-wrap:anywhere;white-space:pre-line}
+.err .veces{text-align:right;white-space:nowrap}
+.err .et{justify-self:end}
 .tabla{overflow-x:auto;position:relative}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
 th{text-align:left;color:#4A4F57;font-size:13px;font-weight:600;padding:8px 12px}
@@ -142,11 +149,15 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
   .reloj .oscuro{padding:14px 18px;gap:6px}
   .main:has(.reloj) .lado .panel{width:100%}
   .tema{grid-template-columns:40px minmax(0,1fr) 52px}
+  .err{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+  .err p{grid-column:1/4;grid-row:2}
+  .err .veces{text-align:left}
   .tema .barra{grid-column:2/4;grid-row:2}
 }
 @media (prefers-reduced-motion:no-preference){button{transition:background-color .15s,border-color .15s}}
 `;
 
+const REPASO = 25; // preguntas por repaso, como en el panel
 const LETRAS = ['A', 'B', 'C', 'D'];
 const MOTIVOS = [
   ['respuesta_incorrecta', 'La respuesta marcada como correcta no lo es'],
@@ -268,11 +279,17 @@ class PantallasIE extends HTMLElement {
         // Al cambiar de pantalla, el foco y la vista van al título.
         if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: 'start' });
       }
+      if (this.subirLista) {
+        // Al pasar de página, a la primera pregunta de la lista.
+        this.subirLista = false;
+        const titulo = this.shadowRoot.getElementById('t-errs');
+        if (titulo) { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); titulo.scrollIntoView({ block: 'start' }); }
+      }
       return;
     }
     const v = valor || '';
     if (v.startsWith('incidencia-ok:')) { this.enviadas.add(v.slice(14)); this.avisando = null; this.borrador = {}; }
-    if (v.startsWith('error:')) this.confirmando = false;
+    if (v.startsWith('error:')) { this.confirmando = false; this.subirLista = false; }
     // Guardar una respuesta solo cambia el aviso: no se repinta la pregunta.
     const g = this.shadowRoot.getElementById('guard');
     if (g && /^(guardando|guardado|sin-guardar:)/.test(v) && !this.repintarTrasEstado) { g.innerHTML = this.htmlGuardado(); this.enlazar(g); return; }
@@ -364,7 +381,7 @@ class PantallasIE extends HTMLElement {
       const error = e.startsWith('error:') ? e.slice(6) : '';
       html = `<div class="estado" role="status">${error ? `<span>${esc(error)}</span><button class="b-sec" data-acc="salir">Volver al inicio</button>` : 'Cargando…'}</div>`;
     } else {
-      const v = { test: 'htmlTest', resultado: 'htmlResultado', progreso: 'htmlProgreso', simulacros: 'htmlSimulacros' }[this.datos.vista];
+      const v = { test: 'htmlTest', resultado: 'htmlResultado', progreso: 'htmlProgreso', errores: 'htmlErrores', simulacros: 'htmlSimulacros' }[this.datos.vista];
       html = `<div class="wrap">${v ? this[v]() : ''}</div>`;
     }
     const foco = this.selectorFoco();
@@ -468,7 +485,7 @@ class PantallasIE extends HTMLElement {
     const maxima = sim ? cfg.puntuacion_maxima || 20 : 10;
     if (sim && cfg.umbral_referencia != null && nota != null) notas.push(`Umbral de referencia: ${num(cfg.umbral_referencia, 2)}. ${Number(nota) >= Number(cfg.umbral_referencia) ? 'Lo has alcanzado.' : 'No lo has alcanzado.'}`);
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))} terminado</span><h1 class="serif">Tu resultado</h1><p class="muted">${esc([resumenTemas(t), fecha(t.fecha_fin)].filter(Boolean).join(' · '))}</p></div>
-        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}<button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
+        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}${cfg.modalidad === 'errores' ? '<button class="b-sec" data-acc="errores">Ver mis errores</button>' : ''}<button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
       ${this.htmlError()}
       <div class="main">
         <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${num(maxima)}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
@@ -518,6 +535,43 @@ class PantallasIE extends HTMLElement {
       ${aviso}</article>`;
   }
 
+  // ---------- lista de errores ----------
+  // No enseña la respuesta correcta, para no estropear el repaso.
+  htmlErrores() {
+    const d = this.datos;
+    const temas = d.temas || [];
+    const tema = temas.find((t) => t.tema === d.tema);
+    const suma = (campo) => (tema ? [tema] : d.tema ? [] : temas).reduce((s, t) => s + (Number(t[campo]) || 0), 0);
+    const pend = suma('pendientes'), corr = suma('corregidos');
+    const n = Math.min(REPASO, pend);
+    const offset = Number(d.offset) || 0;
+    const limite = Number(d.limite) || 25;
+    const lista = d.errores || [];
+    const cab = `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mis errores</h1><p class="sub">Las preguntas que has fallado en tus tests. Cuando aciertas una, pasa de «Fallada» a «Acertada».</p></div><button class="b-sec" data-acc="salir">Volver al inicio</button></div>${this.htmlError()}`;
+    if (!temas.length) return `${cab}<div class="panel"><h2 class="serif">Todavía no tienes errores</h2><p class="muted">Aquí aparecerán las preguntas que falles cuando entregues un test.</p></div>`;
+    const donde = tema ? ' del tema ' + tema.tema : '';
+    let repaso;
+    if (d.enCurso) repaso = `<p class="muted peq">Tienes un test a medias. Entrégalo antes de empezar un repaso.</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(d.enCurso.id)}">Continuar test</button>`;
+    else if (pend) repaso = `<p class="muted peq">${pend > n ? `Un test con los ${num(n)} que más veces has fallado.` : 'Un test solo con estas preguntas.'} Si dejas una en blanco, sigue pendiente.</p><button class="b-claro" style="align-self:flex-start" data-acc="repasar" ${this.ocupado ? 'disabled' : ''}>Repasar ${plural(n, 'error', 'errores')}${donde}</button>`;
+    else repaso = '<p class="muted peq">Has vuelto a acertar todas las que habías fallado.</p>';
+    const filas = lista.map((e) => `<li class="err"><b>${esc(e.tema)}</b><p>${esc(e.enunciado)}</p><span class="muted peq veces">${plural(e.veces, 'fallo', 'fallos')}</span><span class="et ${e.pendiente ? 'mal' : 'bien'}">${e.pendiente ? ETIQUETA.mal : ETIQUETA.bien}</span></li>`).join('');
+    const rango = lista.length ? `${num(offset + 1)}–${num(offset + lista.length)} de ${num(d.total)}` : '';
+    return `${cab}
+      <div class="oscuro"><span class="eyebrow">Pendientes${donde}</span><div class="crono serif">${num(pend)}</div>${repaso}</div>
+      <section class="panel" aria-labelledby="t-errs">
+        <div class="filtros"><label>Tema<select data-sel="tema"><option value="">Todos los temas</option>${temas.map((t) => `<option value="${esc(t.tema)}" ${t.tema === d.tema ? 'selected' : ''}>${esc(t.tema)} · ${esc(t.nombre)}</option>`).join('')}</select></label>
+          <div class="chips" role="group" aria-label="Qué errores ver">${[['todos', 'Todas', pend + corr], ['pendientes', 'Falladas', pend], ['corregidos', 'Acertadas', corr]].map(([v, t, c]) => `<button class="chip" data-err="${v}" aria-pressed="${(d.estado || 'todos') === v}">${t} (${num(c)})</button>`).join('')}</div></div>
+        <div class="cab"><h2 class="serif" id="t-errs">${tema ? `Tema ${esc(tema.tema)}` : 'Preguntas que has fallado'}</h2><span class="muted peq" role="status">${rango}</span></div>
+        ${filas ? `<ul class="errs">${filas}</ul>` : '<p class="muted">No hay preguntas que mostrar con este filtro.</p>'}
+        ${offset > 0 || d.hay_mas ? `<div class="acc"><button class="b-sec" data-errpag="${Math.max(0, offset - limite)}" ${offset > 0 ? '' : 'disabled'}>Anteriores</button><button class="b-sec" data-errpag="${offset + limite}" ${d.hay_mas ? '' : 'disabled'}>Siguientes</button></div>` : ''}
+      </section>`;
+  }
+
+  pedirErrores(cambio) {
+    const { tema, estado } = this.datos;
+    this.emitir({ tipo: 'errores', tema: tema || null, estado: estado || 'todos', offset: 0, ...cambio });
+  }
+
   // ---------- progreso ----------
   htmlProgreso() {
     const d = this.datos;
@@ -536,7 +590,7 @@ class PantallasIE extends HTMLElement {
     const offset = Number(h.offset) || 0;
     const limite = Number(h.limite) || 20;
     const inc = d.incidencias || [];
-    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mi progreso</h1></div><button class="b-prim" data-acc="salir">Volver al inicio</button></div>
+    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mi progreso</h1></div><div class="acc"><button class="b-sec" data-acc="errores">Ver mis errores</button><button class="b-prim" data-acc="salir">Volver al inicio</button></div></div>
       ${this.htmlError()}
       <div class="panel"><div class="kpis">
         <div class="kpi"><b class="serif">${num(s.tests_finalizados)}</b><small>tests terminados</small></div>
@@ -597,6 +651,9 @@ class PantallasIE extends HTMLElement {
     al('[data-abrir]', (x) => this.emitir({ tipo: 'abrir', testId: x.abrir, ...(x.simSi ? { esSimulacro: x.simSi === 'true' } : {}) }));
     al('[data-hist]', (x) => this.emitir({ tipo: 'historial', filtro: x.hist, offset: 0 }));
     al('[data-pag]', (x) => this.emitir({ tipo: 'historial', filtro: (this.datos.historial || {}).filtro || 'todos', offset: Number(x.pag) }));
+    al('[data-err]', (x) => this.pedirErrores({ estado: x.err }));
+    al('[data-errpag]', (x) => { this.subirLista = true; this.pedirErrores({ offset: Number(x.errpag) }); });
+    raiz.querySelectorAll('[data-sel="tema"]').forEach((c) => c.addEventListener('change', () => this.pedirErrores({ tema: c.value || null })));
     al('[data-sim]', (x) => { this.elegido = x.sim; this.cronometro = true; this.repintar('[data-acc="crear-sim"]'); });
     al('[data-crono]', (x) => { this.cronometro = x.crono === '1'; this.repintar(`[data-crono="${x.crono}"]`); });
     raiz.querySelectorAll('[data-campo]').forEach((c) => c.addEventListener('input', () => { this.borrador[c.dataset.campo] = c.value; }));
@@ -626,7 +683,11 @@ class PantallasIE extends HTMLElement {
       if (b.corto) this.repintar('[data-campo="comentario"]');
       else this.emitir({ tipo: 'incidencia', testId: t.id, preguntaId: this.avisando, motivo: b.motivo, comentario: b.comentario.trim() });
     } else if (a === 'cerrar-sim') { const c = this.elegido; this.elegido = null; this.repintar(`[data-sim="${c}"]`); }
-    else if (a === 'crear-sim') this.emitir({ tipo: 'crear-simulacro', codigo: this.elegido, cronometro: this.cronometro });
+    else if (a === 'repasar') {
+      const { tema, temas } = this.datos;
+      const pend = temas.filter((x) => !tema || x.tema === tema).reduce((s, x) => s + Number(x.pendientes), 0);
+      this.emitir({ tipo: 'repasar', temas: tema ? [tema] : [], numero: Math.min(REPASO, pend) });
+    } else if (a === 'crear-sim') this.emitir({ tipo: 'crear-simulacro', codigo: this.elegido, cronometro: this.cronometro });
     else this.emitir({ tipo: a });
   }
 
