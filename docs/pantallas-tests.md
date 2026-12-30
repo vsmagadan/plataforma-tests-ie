@@ -58,6 +58,6 @@ Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») est�
 3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
 4. Si falla la conexión, el test sigue a medias con sus respuestas.
 
-Orden de puesta en marcha: primero `supabase/migrations/20261230170000_cancelar_test.sql` y después Wix.
+Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
 En Wix cambian cuatro archivos y se añade uno: `backend/cancelar.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pages/zf7k0.js` (`wix/pages/simulacros.js`), `public/pantallas-controlador.js` y `pantallas-ie.js`.
