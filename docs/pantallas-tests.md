@@ -34,3 +34,10 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 3. En los simulacros con límite, el mismo bloque enseña el tiempo restante que marca el servidor. Se ve de entrada y se puede ocultar, con el aviso de que al acabar se entrega solo.
 4. El «?» explica que en el examen el cronómetro es responsabilidad del opositor.
 5. Al elegir simulacro, los botones dicen «Con límite de tiempo» y «Sin límite», para no confundirlos con mostrar el cronómetro.
+
+## Cuentas sin acceso
+
+Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuenta sin acceso ve «Tu usuario no tiene acceso a la herramienta de test…» con el correo tests@ingenierosdelestado.es.
+
+1. Solo cuando la carga falla, la página pregunta a `sinAccesoIE` (`backend/acceso.web.js`), que llama a `ie_alumno_autorizado`.
+2. Si el fallo es otro (conexión, servidor) o no se puede saber, sale el mensaje de siempre, para no decirle a un opositor con acceso que no lo tiene.
