@@ -14,7 +14,7 @@ insert into public.preguntas(tema_id,enunciado,respuesta_a,respuesta_b,respuesta
   from public.temas t, generate_series(1,10) n;
 insert into public.alumnos(wix_member_id,activo) values ('539ae645-991b-4da8-a7e0-268465635f5b',true),('otra-cuenta',true);
 insert into public.accesos_alumnos(alumno_id,oposicion_id,fecha_inicio,fecha_fin,activo,origen)
-  select a.id,o.id,now()-interval '1 day',now()+interval '1 day',true,'prueba' from public.alumnos a, public.oposiciones o;
+  select a.id,o.id,now()-interval '1 day',now()+interval '1 day',true,case when a.wix_member_id='otra-cuenta' then 'matriculados_ie' else 'piloto_manual' end from public.alumnos a, public.oposiciones o;
 insert into public.ie_permisos_temas(wix_id,temas,revision)
   select a.wix_member_id,(select array_agg(codigo) from public.temas),1 from public.alumnos a;
 insert into public.modelos_simulacro(oposicion_id,codigo,nombre,numero_preguntas,preguntas_reserva,tiempo_segundos,distribucion,distribucion_reserva,activo)
@@ -106,6 +106,16 @@ begin
     perform public.ie_catalogo('otra-cuenta');
     raise exception 'acceso abierto';
   exception when others then assert sqlerrm='Alumno sin acceso activo', sqlerrm; end;
+
+  -- Grupo de prueba: entra con acceso 'piloto_grupo' y deja de entrar al caducar
+  update public.accesos_alumnos set origen='piloto_grupo' where origen='matriculados_ie';
+  assert jsonb_array_length(public.ie_catalogo('otra-cuenta'))=60, 'grupo de prueba entra';
+  update public.accesos_alumnos set fecha_fin=now()-interval '1 hour' where origen='piloto_grupo';
+  begin
+    perform public.ie_catalogo('otra-cuenta');
+    raise exception 'acceso caducado abierto';
+  exception when others then assert sqlerrm='Alumno sin acceso activo', sqlerrm; end;
+  update public.accesos_alumnos set origen='matriculados_ie', fecha_fin=now()+interval '1 day' where origen='piloto_grupo';
 
   -- Permisos de la funcion nueva
   assert not has_function_privilege('anon','public.ie_crear_simulacro(text,text,uuid,boolean)','execute')

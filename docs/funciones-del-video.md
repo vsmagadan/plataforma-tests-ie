@@ -15,6 +15,12 @@ Comparación del vídeo v4 con producción, hecha el 29/12/2026 (solo lectura).
 | Cierre | Más de 9.000 preguntas | 4.516 publicadas | Se carga aparte |
 | Todas | Que entren los matriculados | Solo dos cuentas de prueba | `supabase/pendientes/abrir_acceso_matriculados.sql`, el día que decida Víc |
 
+## Prueba con un grupo antes de abrir
+
+`20261230160000_acceso_grupo_piloto.sql` deja entrar solo los accesos de origen `piloto_manual` y `piloto_grupo`.
+Los de matrícula siguen cerrados hasta aplicar `supabase/pendientes/abrir_acceso_matriculados.sql`.
+Las altas (acceso con fecha de fin y temas) no están en el repositorio porque llevan datos personales.
+
 ## Contrato para las pantallas de Wix
 
 - `ie_crear_simulacro` admite `p_cronometro` (booleano, `true` si no se envía).
