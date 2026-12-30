@@ -24,6 +24,7 @@ p{margin:0}
 .sub{font-size:17px;color:#4A4F57;max-width:540px}
 .muted{color:#4A4F57}
 .curso{flex:1 1 420px;background:#1F2328;color:#FAF8F5;border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+.eyebrow .det{text-transform:none;letter-spacing:normal;font-size:14px}
 .curso .eyebrow{color:#F0A9AB}
 .curso .titulo{font-size:20px;font-weight:600}
 .barra{flex:1;height:8px;background:#3A3F46;border-radius:4px;overflow:hidden}
@@ -241,7 +242,7 @@ class PanelOpositor extends HTMLElement {
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b-claro" data-acc="continuar">${c.esSimulacro ? 'Ir al simulacro' : 'Continuar test'}</button></div>
       </div>` : '';
     return `<div class="fila"><div class="saludo">
-        <span class="eyebrow">Primer ejercicio · IIE</span>
+        <span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span>
         <h1 class="serif">Hola${d.nombre ? ' ' + esc(d.nombre) + ',' : ''}</h1>
         <p class="sub">${frase}</p>
       </div>${curso}</div>`;
@@ -965,7 +966,7 @@ class PantallasIE extends HTMLElement {
     const offset = Number(d.offset) || 0;
     const limite = Number(d.limite) || 25;
     const lista = d.errores || [];
-    const cab = `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mis errores</h1><p class="sub">Las preguntas que has fallado en tus tests. Cuando aciertas una, pasa de «Fallada» a «Acertada».</p></div><button class="b-sec" data-acc="salir">Volver al inicio</button></div>${this.htmlError()}`;
+    const cab = `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Mis errores</h1><p class="sub">Las preguntas que has fallado en tus tests. Cuando aciertas una, pasa de «Fallada» a «Acertada».</p></div><button class="b-sec" data-acc="salir">Volver al inicio</button></div>${this.htmlError()}`;
     if (!temas.length) return `${cab}<div class="panel"><h2 class="serif">Todavía no tienes errores</h2><p class="muted">Aquí aparecerán las preguntas que falles cuando entregues un test.</p></div>`;
     const donde = tema ? ' del tema ' + tema.tema : '';
     let repaso;
@@ -1008,7 +1009,7 @@ class PantallasIE extends HTMLElement {
     const offset = Number(h.offset) || 0;
     const limite = Number(h.limite) || 20;
     const inc = d.incidencias || [];
-    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Mi progreso</h1></div><div class="acc"><button class="b-sec" data-acc="errores">Ver mis errores</button><button class="b-prim" data-acc="salir">Volver al inicio</button></div></div>
+    return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Mi progreso</h1></div><div class="acc"><button class="b-sec" data-acc="errores">Ver mis errores</button><button class="b-prim" data-acc="salir">Volver al inicio</button></div></div>
       ${this.htmlError()}
       <div class="panel"><div class="kpis">
         <div class="kpi"><b class="serif">${num(s.tests_finalizados)}</b><small>tests terminados</small></div>
@@ -1046,7 +1047,7 @@ class PantallasIE extends HTMLElement {
       return `<div class="panel"><h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
         <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd><dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
     }).join('');
-    return `<div class="cab"><div><span class="eyebrow">Primer ejercicio · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
+    return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
       ${this.htmlError()}${cont}
       ${tarjetas ? `<div class="tarjetas">${tarjetas}</div>` : '<div class="panel"><h2 class="serif">Ahora no hay simulacros abiertos</h2><p class="muted">Mientras tanto puedes montar un test con los temas que elijas.</p></div>'}`;
   }

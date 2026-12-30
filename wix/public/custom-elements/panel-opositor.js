@@ -22,6 +22,7 @@ p{margin:0}
 .sub{font-size:17px;color:#4A4F57;max-width:540px}
 .muted{color:#4A4F57}
 .curso{flex:1 1 420px;background:#1F2328;color:#FAF8F5;border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+.eyebrow .det{text-transform:none;letter-spacing:normal;font-size:14px}
 .curso .eyebrow{color:#F0A9AB}
 .curso .titulo{font-size:20px;font-weight:600}
 .barra{flex:1;height:8px;background:#3A3F46;border-radius:4px;overflow:hidden}
@@ -239,7 +240,7 @@ class PanelOpositor extends HTMLElement {
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b-claro" data-acc="continuar">${c.esSimulacro ? 'Ir al simulacro' : 'Continuar test'}</button></div>
       </div>` : '';
     return `<div class="fila"><div class="saludo">
-        <span class="eyebrow">Primer ejercicio · IIE</span>
+        <span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span>
         <h1 class="serif">Hola${d.nombre ? ' ' + esc(d.nombre) + ',' : ''}</h1>
         <p class="sub">${frase}</p>
       </div>${curso}</div>`;
