@@ -6,10 +6,10 @@
 // Entrada:
 //   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
-//           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>'
+//           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>' | 'cancelado'
 //           | 'sin-acceso'
 // Salida: evento "accion" con detail = { tipo, ... }:
-//   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | tiempo { testId }
+//   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | cancelar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
 //   abrir { testId } | historial { offset, filtro } | incidencia { testId, preguntaId, motivo, comentario }
 //   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero }
@@ -244,6 +244,7 @@ class PantallasIE extends HTMLElement {
   reiniciar() {
     this.i = 0;
     this.confirmando = false;
+    this.cancelando = false;
     this.filtro = 'todas';
     this.avisando = null;
     this.borrador = {};
@@ -294,8 +295,15 @@ class PantallasIE extends HTMLElement {
       return;
     }
     const v = valor || '';
+    if (v === 'cancelado' && this.enTest) {
+      // Test borrado: tampoco queda aquí ni su tiempo.
+      clearInterval(this.tic);
+      memoria.borrar('ie-tiempo-' + this.datos.test.id);
+      this.datos = null;
+      this.reiniciar();
+    }
     if (v.startsWith('incidencia-ok:')) { this.enviadas.add(v.slice(14)); this.avisando = null; this.borrador = {}; }
-    if (v.startsWith('error:')) { this.confirmando = false; this.subirLista = false; }
+    if (v.startsWith('error:')) { this.confirmando = false; this.cancelando = false; this.subirLista = false; }
     // Guardar una respuesta solo cambia el aviso: no se repinta la pregunta.
     const g = this.shadowRoot.getElementById('guard');
     if (g && /^(guardando|guardado|sin-guardar:)/.test(v) && !this.repintarTrasEstado) { g.innerHTML = this.htmlGuardado(); this.enlazar(g); return; }
@@ -449,9 +457,15 @@ class PantallasIE extends HTMLElement {
         <button class="b-prim" data-acc="entregar" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Corrigiendo…' : 'Entregar y ver la nota'}</button>
         <button class="b-sec" data-acc="no-entregar" ${this.ocupado ? 'disabled' : ''}>Seguir con el test</button></div>`
       : '<button class="b-osc" data-acc="pedir-entrega">Entregar test</button>';
+    const que = t.es_simulacro ? 'simulacro' : 'test';
+    const cancela = this.cancelando ? `<div class="form" role="group" aria-labelledby="t-cancela">
+        <h2 class="serif" id="t-cancela" style="font-size:20px">¿Cancelas el ${que}?</h2>
+        <p class="peq">${hechas ? `Se borra${hechas === 1 ? '' : 'n'} ${plural(hechas, 'respuesta', 'respuestas')} y no` : 'No'} tendrás nota. No contará en tu progreso ni en tus errores. No se puede deshacer. Si quieres seguir otro día, usa «Guardar y salir».</p>
+        <div class="acc"><button class="b-prim" data-acc="cancelar" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Cancelando…' : `Sí, cancelar el ${que}`}</button>
+        <button class="b-sec" data-acc="no-cancelar" ${this.ocupado ? 'disabled' : ''}>Seguir con el ${que}</button></div></div>` : '';
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))}${sub ? `: <span class="det">${esc(sub.charAt(0).toLowerCase() + sub.slice(1))}</span>` : ''}</span><h1 class="serif">Pregunta ${this.i + 1} de ${ps.length}</h1></div>
-        <button class="b-sec" data-acc="salir">Guardar y salir</button></div>
-      ${this.htmlError()}
+        <div class="acc"><button class="b-sec" data-acc="pedir-cancelar" aria-expanded="${this.cancelando}">Cancelar ${que}</button><button class="b-sec" data-acc="salir">Guardar y salir</button></div></div>
+      ${this.htmlError()}${cancela}
       <div class="main">
         <section class="panel ancha" aria-label="Pregunta ${this.i + 1}">
           ${p.es_reserva ? '<span class="et" style="align-self:flex-start">Pregunta de reserva</span>' : ''}
@@ -680,8 +694,11 @@ class PantallasIE extends HTMLElement {
       this.repintar('[data-acc="reloj"]');
     } else if (a === 'ayuda-crono') { this.ayuda = !this.ayuda; this.repintar(`[data-acc="${this.ayuda ? 'cerrar-ayuda' : 'ayuda-crono'}"]`); }
     else if (a === 'cerrar-ayuda') { this.ayuda = false; this.repintar('[data-acc="ayuda-crono"]'); }
-    else if (a === 'pedir-entrega') { this.confirmando = true; this.repintar('[data-acc="entregar"]'); }
+    else if (a === 'pedir-entrega') { this.confirmando = true; this.cancelando = false; this.repintar('[data-acc="entregar"]'); }
     else if (a === 'no-entregar') { this.confirmando = false; this.repintar('[data-acc="pedir-entrega"]'); }
+    else if (a === 'pedir-cancelar') { this.cancelando = true; this.confirmando = false; this.repintar('#t-cancela'); }
+    else if (a === 'no-cancelar') { this.cancelando = false; this.repintar('[data-acc="pedir-cancelar"]'); }
+    else if (a === 'cancelar') this.emitir({ tipo: 'cancelar', testId: t.id });
     else if (a === 'entregar') this.emitir({ tipo: 'entregar', testId: t.id });
     else if (a === 'cerrar-inc') { const id = this.avisando; this.avisando = null; this.repintar(`[data-avisar="${id}"]`); }
     else if (a === 'enviar-inc') {
@@ -703,6 +720,7 @@ class PantallasIE extends HTMLElement {
     if (k < 0 || k >= n) return;
     this.i = k;
     this.confirmando = false;
+    this.cancelando = false;
     this.repintar(foco);
     if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: 'start' });
   }
@@ -721,8 +739,9 @@ class PantallasIE extends HTMLElement {
 
   // Teclado durante el test: A–D responde y las flechas cambian de pregunta.
   onTecla(e) {
+    if (e.key === 'Escape' && this.cancelando && !this.ocupado) { e.preventDefault(); this.accion('no-cancelar'); return; }
     if (e.key === 'Escape' && this.ayuda) { e.preventDefault(); this.accion('cerrar-ayuda'); return; }
-    if (!this.datos || this.datos.vista !== 'test' || this.confirmando || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!this.datos || this.datos.vista !== 'test' || this.confirmando || this.cancelando || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     if (LETRAS.includes(k)) { e.preventDefault(); this.responder(k); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); this.ir(this.i + 1, 'h1'); }

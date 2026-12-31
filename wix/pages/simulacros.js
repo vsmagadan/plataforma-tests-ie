@@ -7,6 +7,7 @@
  ***************************************************************/
 
 import { obtenerCatalogoSimulacrosIE, crearSimulacroIE, obtenerSimulacroIE, guardarRespuestaSimulacroIE, finalizarSimulacroIE } from 'backend/simulacros.web';
+import { cancelarTestIE } from 'backend/cancelar.web';
 import { obtenerHistorialIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE } from 'backend/incidencias.web';
 import { sinAccesoIE } from 'backend/acceso.web';
@@ -38,6 +39,7 @@ const api = {
   obtenerTest: obtenerSimulacroIE,
   guardar: (r) => guardarRespuestaSimulacroIE(r.testId, r.preguntaId, r.respuesta, r.revision),
   finalizar: finalizarSimulacroIE,
+  cancelar: cancelarTestIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   async simulacros() {
     let simulacros, h;

@@ -6,7 +6,8 @@
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
 //   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
-// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos.
+// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos,
+// y 'terminado:<idTest>' cuando ese test se entrega o se cancela: deja de salir como «a medias» sin esperar a los datos nuevos.
 
 const ESTILOS = `
 :host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
@@ -191,7 +192,11 @@ class PanelOpositor extends HTMLElement {
         ((ult && ult.temas) || []).filter((c) => permitidos.has(c)).forEach((c) => this.sel.add(c));
       }
     }
-    if (nombre === 'estado') this.ocupado = false;
+    if (nombre === 'estado') {
+      this.ocupado = false;
+      const c = this.datos && this.datos.enCurso;
+      if (c && valor === 'terminado:' + c.id) this.datos.enCurso = null;
+    }
     this.pintar();
   }
 
@@ -283,7 +288,7 @@ class PanelOpositor extends HTMLElement {
         <button class="link self" data-acc="errores">Ver la lista de errores</button></div>
       <div class="card"><div class="cab">${icono('nuevas')}Preguntas nuevas</div>
         <div class="cifra serif">${num(r.nuevas)} <small>sin ver</small></div>
-        <p class="muted" style="font-size:14px">De tus temas autorizados. ${num(r.nunca_acertadas)} más que nunca has acertado.</p>
+        <p class="muted" style="font-size:14px">De tus temas autorizados${Number(r.nunca_acertadas) ? `, hay ${num(r.nunca_acertadas)} ${Number(r.nunca_acertadas) === 1 ? 'pregunta' : 'preguntas'} que nunca has acertado` : ''}.</p>
         <button class="b-sec self" data-acc="rep-nuevas" ${nNue ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
       <div class="card beige"><div class="cab">${icono('reloj')}Simulacro</div>
         <div class="serif" style="font-size:22px;font-weight:600;line-height:1.2">${s ? esc(s.nombre) + ' · ' + num(s.preguntas) + ' preguntas · ' + num(s.minutos) + ' min' : 'Sin simulacros abiertos ahora'}</div>

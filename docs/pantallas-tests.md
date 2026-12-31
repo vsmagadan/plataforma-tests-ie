@@ -49,6 +49,20 @@ Orden de puesta en marcha: primero `supabase/migrations/20261230160236_lista_err
 
 En Wix cambian cuatro archivos y se añade uno: `backend/errores.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pantallas-controlador.js`, `pantallas-ie.js` y `panel-opositor.js`.
 
+## Cancelar un test
+
+Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») está junto a «Guardar y salir» y pide confirmación.
+
+1. Borra el test a medias y sus respuestas con `ie_cancelar_test`: no queda nota, no cuenta en el progreso, los errores ni las preguntas vistas, y no sale en el historial. No se puede deshacer.
+2. Vale igual para tests, repasos y simulacros, con límite de tiempo o sin él.
+3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
+4. Si falla la conexión, el test sigue a medias con sus respuestas.
+5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento (`estado="terminado:<id>"`), sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos.
+
+Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
+
+En Wix cambian cuatro archivos y se añade uno: `backend/cancelar.web.js` (nuevo), `public/pages/xwqoi.js` (`wix/pages/tests.js`), `public/pages/zf7k0.js` (`wix/pages/simulacros.js`), `public/pantallas-controlador.js` y `pantallas-ie.js`.
+
 ## Cuentas sin acceso
 
 Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuenta sin acceso ve «Tu usuario no tiene acceso a la herramienta de test…» con el correo tests@ingenierosdelestado.es.
@@ -60,8 +74,8 @@ Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuent
 
 Aprobadas por Víc el 31/12/2026.
 
-1. «Todas» usa todas las preguntas disponibles de los temas elegidos, hasta 500 por test. El tope está en `MAX_PREGUNTAS` (`panel-opositor.js`) y en `ie_crear_test` e `ie_crear_test_repaso`: hay que cambiarlo en los tres sitios.
+1. «Todas» usa todas las preguntas disponibles de los temas elegidos, hasta 500 por test. El tope está en `MAX_PREGUNTAS` (`panel-opositor.js`) y en `ie_crear_test` e `ie_crear_test_repaso`: hay que cambiarlo ahí y en `backend/tests.web.js` y `backend/repaso.web.js` de Wix, que no están en el repositorio.
 2. Debajo de «Qué preguntas» se explica el tipo elegido. «Solo mis errores»: las falladas la última vez. «Nunca acertadas»: falladas alguna vez y nunca acertadas por ese opositor.
 3. La tarjeta del simulacro y la página /simulacros dicen qué temas entran y el reparto por bloques. Sale de `distribucion`, no es texto fijo.
 
-Orden de puesta en marcha: primero `supabase/migrations/20261231103959_tests_de_hasta_500.sql` (aplicada en producción el 31/12/2026) y después Wix (`backend/panel.web.js`, `panel-opositor.js` y `pantallas-ie.js`).
+Orden de puesta en marcha: primero `supabase/migrations/20261231103959_tests_de_hasta_500.sql` (aplicada en producción el 31/12/2026) y después Wix (`backend/panel.web.js`, `backend/tests.web.js`, `backend/repaso.web.js`, `panel-opositor.js` y `pantallas-ie.js`). Publicado el 31/12/2026, revisión 1463.

@@ -9,6 +9,7 @@
 
 import { crearTestIE, obtenerTestIE, guardarRespuestaIE, finalizarTestIE } from 'backend/tests.web';
 import { crearTestRepasoIE } from 'backend/repaso.web';
+import { cancelarTestIE } from 'backend/cancelar.web';
 import { obtenerErroresIE } from 'backend/errores.web';
 import { obtenerHistorialIE, obtenerEstadisticasIE, obtenerEstadisticasTemasIE, obtenerEvolucionIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE, obtenerMisIncidenciasIE } from 'backend/incidencias.web';
@@ -20,6 +21,7 @@ import wixLocation from 'wix-location-frontend';
 import wixWindow from 'wix-window-frontend';
 
 let ocupado = false;
+let cargas = 0;
 let pantallas;
 
 const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -35,6 +37,7 @@ const api = {
   obtenerTest: obtenerTestIE,
   guardar: (r) => guardarRespuestaIE(r.testId, r.preguntaId, r.respuesta, r.revision),
   finalizar: finalizarTestIE,
+  cancelar: cancelarTestIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   historial,
   errores: obtenerErroresIE,
@@ -48,16 +51,20 @@ const api = {
 };
 
 async function mostrarInicio() {
+  const carga = ++cargas;
   const p = $w('#panelOpositor');
   p.setAttribute('estado', 'cargando');
   await estado('inicio');
   arriba();
   try {
-    p.setAttribute('datos', JSON.stringify(await obtenerPanelIE()));
+    const datos = await obtenerPanelIE();
+    if (carga !== cargas) return; // hay otra carga más reciente
+    p.setAttribute('datos', JSON.stringify(datos));
     p.setAttribute('estado', 'listo');
   } catch (e) {
     console.error('[IE TESTS] panel: ' + (e && e.message));
     const sinAcceso = await sinAccesoIE().catch(() => false);
+    if (carga !== cargas) return;
     p.setAttribute('estado', sinAcceso ? 'sin-acceso' : 'error:No hemos podido cargar tus tests. Comprueba que has entrado con tu cuenta de opositor y vuelve a cargar la página.');
   }
 }
@@ -104,6 +111,8 @@ $w.onReady(function () {
     salir: mostrarInicio,
     tests: mostrarInicio,
     simulacros: () => wixLocation.to('/simulacros'),
+    // El panel tarda en recargarse: el aviso del test a medias se quita ya.
+    terminado: (id) => $w('#panelOpositor').setAttribute('estado', 'terminado:' + id),
     arriba
   });
   $w('#panelOpositor').on('accion', accionPanel);

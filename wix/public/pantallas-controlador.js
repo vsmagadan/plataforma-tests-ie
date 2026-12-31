@@ -7,17 +7,19 @@
  * también se prueba fuera (wix/preview).
  *
  * api: obtenerTest(id), guardar({testId,preguntaId,respuesta,revision}),
- *      finalizar(id), incidencia({testId,preguntaId,motivo,comentario}),
+ *      finalizar(id), cancelar(id), incidencia({testId,preguntaId,motivo,comentario}),
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
  *      repasar({temas,numero})
- * nav: salir(), simulacros(), tests(), arriba()
+ * nav: salir(), simulacros(), tests(), arriba(),
+ *      terminado(id): ese test ya no está a medias (opcional)
  ***************************************************************/
 
 export function crearControlador(el, api, nav) {
   let datos = null;
   let ocupado = false;
   let enviando = null;
+  let cancelando = false;
   const pendientes = new Map(); // última versión de cada respuesta sin guardar
 
   const estado = (v) => el.setAttribute('estado', v);
@@ -30,7 +32,10 @@ export function crearControlador(el, api, nav) {
     if (cambia && nav.arriba) nav.arriba();
   };
   const mostrarTest = (t) => {
-    if (t.estado === 'finalizado') pendientes.clear();
+    if (t.estado === 'finalizado') {
+      pendientes.clear();
+      if (nav.terminado) nav.terminado(t.id);
+    }
     mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
   };
 
@@ -93,9 +98,31 @@ export function crearControlador(el, api, nav) {
     });
   }
 
+  // Borra el test en el servidor y vuelve al inicio. Si falla, el test sigue como estaba.
+  async function cancelar(testId) {
+    if (ocupado) return;
+    let hecho = false;
+    cancelando = true;
+    await hacer('No se ha podido cancelar. El test sigue a medias: comprueba la conexión e inténtalo otra vez.', async () => {
+      if (enviando) await enviando;
+      if (datos.vista !== 'test') return; // el servidor ya lo había cerrado por tiempo
+      estado('procesando');
+      const r = await api.cancelar(testId);
+      if (r && r.finalizado && r.test) { mostrarTest(r.test); return; }
+      if (!r || !r.ok) throw new Error('cancelación no confirmada');
+      pendientes.clear();
+      datos = null;
+      estado('cancelado');
+      if (nav.terminado) nav.terminado(testId);
+      hecho = true;
+    });
+    cancelando = false;
+    if (hecho) await nav.salir();
+  }
+
   // Se acabó el tiempo: se pide el resultado y, si falla la red, se reintenta solo.
   async function vencer(testId) {
-    if (datos.vista !== 'test' || datos.test.id !== testId) return;
+    if (!datos || datos.vista !== 'test' || datos.test.id !== testId) return;
     let ok = false;
     await hacer('Se ha acabado el tiempo. Estamos intentando cargar tu nota; no cierres la página.', async () => {
       await asegurarGuardado();
@@ -109,10 +136,12 @@ export function crearControlador(el, api, nav) {
     const a = (event && event.detail) || {};
     switch (a.tipo) {
       case 'responder':
+        if (cancelando) return;
         pendientes.set(a.preguntaId, { testId: a.testId, preguntaId: a.preguntaId, respuesta: a.respuesta, revision: a.revision });
         return guardarTodo();
       case 'reintentar': return guardarTodo();
       case 'entregar': return entregar(a.testId);
+      case 'cancelar': return cancelar(a.testId);
       // El servidor cierra el simulacro vencido al pedirlo; no depende del reloj del navegador.
       case 'tiempo': return vencer(a.testId);
       case 'abrir': return abrir(a.testId);
