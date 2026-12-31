@@ -68,3 +68,13 @@ Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuent
 
 1. Solo cuando la carga falla, la página pregunta a `sinAccesoIE` (`backend/acceso.web.js`), que llama a `ie_alumno_autorizado`.
 2. Si el fallo es otro (conexión, servidor) o no se puede saber, sale el mensaje de siempre, para no decirle a un opositor con acceso que no lo tiene.
+
+## Mejoras pedidas por el grupo M930
+
+Aprobadas por Víc el 31/12/2026.
+
+1. «Todas» usa todas las preguntas disponibles de los temas elegidos, hasta 500 por test. El tope está en `MAX_PREGUNTAS` (`panel-opositor.js`) y en `ie_crear_test` e `ie_crear_test_repaso`: hay que cambiarlo ahí y en `backend/tests.web.js` y `backend/repaso.web.js` de Wix, que no están en el repositorio.
+2. Debajo de «Qué preguntas» se explica el tipo elegido. «Solo mis errores»: las falladas la última vez. «Nunca acertadas»: falladas alguna vez y nunca acertadas por ese opositor.
+3. La tarjeta del simulacro y la página /simulacros dicen qué temas entran y el reparto por bloques. Sale de `distribucion`, no es texto fijo.
+
+Orden de puesta en marcha: primero `supabase/migrations/20261231103959_tests_de_hasta_500.sql` (aplicada en producción el 31/12/2026) y después Wix (`backend/panel.web.js`, `backend/tests.web.js`, `backend/repaso.web.js`, `panel-opositor.js` y `pantallas-ie.js`). Publicado el 31/12/2026, revisión 1463.

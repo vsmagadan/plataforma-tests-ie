@@ -66,7 +66,8 @@ button:disabled{cursor:not-allowed}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#fff;color:#1F2328;border:1px solid #D5CCC1;padding:9px 14px;font-size:14px;min-height:40px}
 .seg button[aria-pressed="true"]{background:#1F2328;color:#fff;border-color:#1F2328}
-.seg.num button{width:54px;padding:9px 0}
+.seg.num button{min-width:54px;padding:9px 8px}
+.ayuda{font-size:14px;color:#4A4F57}
 .empezar{margin-left:auto;font-size:16px;padding:14px 26px;min-height:48px}
 .empezar:disabled{background:#9A8F84}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px}
@@ -109,7 +110,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
   .empezar{margin-left:0;width:100%}
   .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .tarjetas .card{padding:14px}
-  .tarjetas .card p{display:none}
+  .tarjetas .card p:not(.entran){display:none}
   .tarjetas .card.beige{grid-column:1/-1}
   .cifra{font-size:26px}
 }
@@ -128,12 +129,14 @@ const ICONOS = {
 };
 
 const MODOS = [
-  { id: 'ordinario', etiqueta: 'Aleatorias' },
-  { id: 'errores', etiqueta: 'Solo mis errores' },
-  { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas' },
-  { id: 'nuevas', etiqueta: 'Nuevas' }
+  { id: 'ordinario', etiqueta: 'Aleatorias', ayuda: 'Al azar entre todas las de los temas elegidos, las hayas hecho o no.' },
+  { id: 'errores', etiqueta: 'Solo mis errores', ayuda: 'Las que fallaste la última vez que las respondiste. Cuando aciertas una, sale de aquí.' },
+  { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
+  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
 ];
-const CANTIDADES = [10, 25, 50, 100];
+const CANTIDADES = [10, 25, 50, 100, 'todas'];
+// El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
+const MAX_PREGUNTAS = 500;
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -208,6 +211,22 @@ class PanelOpositor extends HTMLElement {
     return suma;
   }
 
+  temasSimulacro(s) {
+    const n = this.temasPermitidos().length;
+    const b = s.bloques || [];
+    const iguales = b.length > 1 && b.every((x) => x.preguntas === b[0].preguntas);
+    const reparto = iguales ? `${num(b[0].preguntas)} preguntas de cada bloque` : b.map((x) => `${num(x.preguntas)} preguntas del bloque ${esc(x.bloque)}`).join(' y ');
+    const quienes = b.length === 1 ? `todos tus temas del bloque ${esc(b[0].bloque)}` : n === 60 ? 'los 60 temas' : 'todos tus temas';
+    return `Entran <b>${quienes}</b>, no solo los que elijas en el mapa${reparto ? ': ' + reparto + (s.reserva ? ` y ${num(s.reserva)} de reserva` : '') : ''}.`;
+  }
+
+  // Preguntas que tendrá el test. El modo ordinario exige la cantidad completa; los repasos generan las que haya.
+  cantidad() {
+    const disp = this.disponibles();
+    if (this.numero === 'todas') return Math.min(disp, MAX_PREGUNTAS);
+    return this.modo === 'ordinario' ? this.numero : Math.min(this.numero, disp);
+  }
+
   // ---------- pintado ----------
   pintar() {
     const raiz = this.shadowRoot;
@@ -268,6 +287,7 @@ class PanelOpositor extends HTMLElement {
         <button class="b-sec self" data-acc="rep-nuevas" ${nNue ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
       <div class="card beige"><div class="cab">${icono('reloj')}Simulacro</div>
         <div class="serif" style="font-size:22px;font-weight:600;line-height:1.2">${s ? esc(s.nombre) + ' · ' + num(s.preguntas) + ' preguntas · ' + num(s.minutos) + ' min' : 'Sin simulacros abiertos ahora'}</div>
+        ${s ? `<p class="entran" style="font-size:14px">${this.temasSimulacro(s)}</p>` : ''}
         <p class="muted" style="font-size:14px">Como el examen: con o sin límite de tiempo, penalización de 1/3 y nota sobre 20.</p>
         <button class="b-osc self" data-acc="simulacros">Ver simulacros</button></div>
     </div>`;
@@ -296,7 +316,6 @@ class PanelOpositor extends HTMLElement {
     else if (elegidos.length === 1) titulo = 'Test del tema ' + elegidos[0].codigo;
     else titulo = elegidos.length + ' temas elegidos: ' + elegidos.slice(0, 6).map((t) => t.codigo).join(', ') + (elegidos.length > 6 ? '…' : '');
     const necesitaTemas = this.modo === 'ordinario' && elegidos.length === 0;
-    // El modo ordinario exige la cantidad completa; los repasos generan las que haya.
     const corto = this.modo === 'ordinario' && !necesitaTemas && disp < this.numero;
     const sinNada = !necesitaTemas && disp === 0;
     const puede = !necesitaTemas && !corto && !sinNada && !this.ocupado && !d.enCurso;
@@ -305,10 +324,11 @@ class PanelOpositor extends HTMLElement {
     const estado = this.getAttribute('estado') || '';
     if (estado.startsWith('error:')) aviso = estado.slice(6);
     else if (d.enCurso) avisoHtml = `Termina o entrega <button class="link" data-acc="continuar">el ${d.enCurso.esSimulacro ? 'simulacro' : 'test'} que tienes a medias</button> antes de empezar otro.`;
-    else if (corto) aviso = `Con estos temas solo hay ${num(disp)} preguntas. Añade temas o baja la cantidad.`;
+    else if (corto) aviso = `Con estos temas solo hay ${num(disp)} preguntas. Añade temas, baja la cantidad o elige «Todas».`;
     else if (sinNada) aviso = 'No hay preguntas de este tipo en los temas elegidos.';
+    else if (this.numero === 'todas' && disp > MAX_PREGUNTAS) aviso = `Hay ${num(disp)} preguntas y el máximo por test es ${MAX_PREGUNTAS}: el test tendrá ${MAX_PREGUNTAS}.`;
     else if (this.modo !== 'ordinario' && disp < this.numero) aviso = `Solo hay ${num(disp)}: el test tendrá esas preguntas.`;
-    const etiquetaBoton = this.ocupado ? 'Creando test…' : necesitaTemas ? 'Elige temas' : 'Empezar test de ' + (this.modo === 'ordinario' ? this.numero : Math.min(this.numero, disp));
+    const etiquetaBoton = this.ocupado ? 'Creando test…' : necesitaTemas ? 'Elige temas' : 'Empezar test de ' + num(this.cantidad());
 
     return `<div class="cabmapa"><div><h2 id="t-mapa" class="serif">Tu mapa del temario</h2><p class="muted" style="font-size:14px;margin-top:4px">Cada casilla es un tema y su color indica cuánto lo dominas. Pulsa los temas para montar un test.</p></div>
         <div class="chips">${bloques.map((b) => `<button class="chip" data-bloque="${esc(b)}">Todo bloque ${esc(b)}</button>`).join('')}<button class="chip" data-acc="flojos">Mis 5 más flojos</button>${this.sel.size ? '<button class="chip" data-acc="limpiar">Quitar selección</button>' : ''}</div></div>
@@ -317,8 +337,8 @@ class PanelOpositor extends HTMLElement {
       <div class="crear">
         <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + ' preguntas disponibles'}</span></div>
         <div class="ctrls">
-          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div></div>
-          <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n}</button>`).join('')}</div></div>
+          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
+          <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}</div></div>
           <button class="b-prim empezar" data-acc="crear" ${puede ? '' : 'disabled'}>${etiquetaBoton}</button>
         </div>
         ${aviso || avisoHtml ? `<div class="aviso" role="status">${avisoHtml || esc(aviso)}</div>` : ''}
@@ -375,7 +395,7 @@ class PanelOpositor extends HTMLElement {
       this.repintarConFoco(`[data-bloque="${b.dataset.bloque}"]`);
     }));
     r.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { this.modo = b.dataset.modo; this.repintarConFoco(`[data-modo="${this.modo}"]`); }));
-    r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
+    r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = b.dataset.num === 'todas' ? 'todas' : Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
     r.querySelectorAll('[data-revisar]').forEach((b) => b.addEventListener('click', () => this.emitir({ tipo: 'revisar', testId: b.dataset.revisar })));
     r.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.acc;
@@ -393,8 +413,7 @@ class PanelOpositor extends HTMLElement {
       } else if (a === 'limpiar') { this.sel.clear(); this.repintarConFoco('[data-acc="flojos"]'); }
       else if (a === 'crear') {
         const temas = this.temasPermitidos().filter((t) => this.sel.has(t.codigo)).map((t) => t.codigo);
-        const n = this.modo === 'ordinario' ? this.numero : Math.min(this.numero, this.disponibles());
-        this.crear(this.modo, temas, n);
+        this.crear(this.modo, temas, this.cantidad());
       }
     }));
   }
