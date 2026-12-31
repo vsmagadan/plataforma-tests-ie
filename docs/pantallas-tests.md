@@ -50,4 +50,4 @@ Aprobadas por Víc el 31/12/2026.
 2. Debajo de «Qué preguntas» se explica el tipo elegido. «Solo mis errores»: las falladas la última vez. «Nunca acertadas»: falladas alguna vez y nunca acertadas por ese opositor.
 3. La tarjeta del simulacro y la página /simulacros dicen qué temas entran y el reparto por bloques. Sale de `distribucion`, no es texto fijo.
 
-Orden de puesta en marcha: primero `supabase/migrations/20261231110000_tests_de_hasta_500.sql` y después Wix (`backend/panel.web.js`, `panel-opositor.js` y `pantallas-ie.js`).
+Orden de puesta en marcha: primero `supabase/migrations/20261231103959_tests_de_hasta_500.sql` (aplicada en producción el 31/12/2026) y después Wix (`backend/panel.web.js`, `panel-opositor.js` y `pantallas-ie.js`).
