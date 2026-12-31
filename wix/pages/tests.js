@@ -14,12 +14,14 @@ import { obtenerErroresIE } from 'backend/errores.web';
 import { obtenerHistorialIE, obtenerEstadisticasIE, obtenerEstadisticasTemasIE, obtenerEvolucionIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE, obtenerMisIncidenciasIE } from 'backend/incidencias.web';
 import { obtenerPanelIE } from 'backend/panel.web';
+import { sinAccesoIE } from 'backend/acceso.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
 import { session } from 'wix-storage-frontend';
 import wixLocation from 'wix-location-frontend';
 import wixWindow from 'wix-window-frontend';
 
 let ocupado = false;
+let cargas = 0;
 let pantallas;
 
 const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -49,16 +51,21 @@ const api = {
 };
 
 async function mostrarInicio() {
+  const carga = ++cargas;
   const p = $w('#panelOpositor');
   p.setAttribute('estado', 'cargando');
   await estado('inicio');
   arriba();
   try {
-    p.setAttribute('datos', JSON.stringify(await obtenerPanelIE()));
+    const datos = await obtenerPanelIE();
+    if (carga !== cargas) return; // hay otra carga más reciente
+    p.setAttribute('datos', JSON.stringify(datos));
     p.setAttribute('estado', 'listo');
   } catch (e) {
     console.error('[IE TESTS] panel: ' + (e && e.message));
-    p.setAttribute('estado', 'error:No hemos podido cargar tus tests. Comprueba que has entrado con tu cuenta de opositor y vuelve a cargar la página.');
+    const sinAcceso = await sinAccesoIE().catch(() => false);
+    if (carga !== cargas) return;
+    p.setAttribute('estado', sinAcceso ? 'sin-acceso' : 'error:No hemos podido cargar tus tests. Comprueba que has entrado con tu cuenta de opositor y vuelve a cargar la página.');
   }
 }
 
@@ -104,6 +111,8 @@ $w.onReady(function () {
     salir: mostrarInicio,
     tests: mostrarInicio,
     simulacros: () => wixLocation.to('/simulacros'),
+    // El panel tarda en recargarse: el aviso del test a medias se quita ya.
+    terminado: (id) => $w('#panelOpositor').setAttribute('estado', 'terminado:' + id),
     arriba
   });
   $w('#panelOpositor').on('accion', accionPanel);

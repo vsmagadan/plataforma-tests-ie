@@ -21,7 +21,8 @@
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
 //   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
-// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' para mostrar avisos.
+// Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos,
+// y 'terminado:<idTest>' cuando ese test se entrega o se cancela: deja de salir como «a medias» sin esperar a los datos nuevos.
 
 const ESTILOS = `
 :host{display:block;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1F2328;font-size:15px;line-height:1.5;container-type:inline-size}
@@ -81,7 +82,8 @@ button:disabled{cursor:not-allowed}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:#fff;color:#1F2328;border:1px solid #D5CCC1;padding:9px 14px;font-size:14px;min-height:40px}
 .seg button[aria-pressed="true"]{background:#1F2328;color:#fff;border-color:#1F2328}
-.seg.num button{width:54px;padding:9px 0}
+.seg.num button{min-width:54px;padding:9px 8px}
+.ayuda{font-size:14px;color:#4A4F57}
 .empezar{margin-left:auto;font-size:16px;padding:14px 26px;min-height:48px}
 .empezar:disabled{background:#9A8F84}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px}
@@ -109,6 +111,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .link:hover{color:#7E3236;text-decoration:underline}
 .vacio{color:#4A4F57;font-size:14px}
 .estado{padding:48px 0;text-align:center;color:#4A4F57}
+.estado a{color:#A8454A;font-weight:600;overflow-wrap:anywhere}
 .oculto{display:none!important}
 @container (max-width:700px){
   .wrap{padding:16px 12px 32px}
@@ -123,7 +126,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
   .empezar{margin-left:0;width:100%}
   .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .tarjetas .card{padding:14px}
-  .tarjetas .card p{display:none}
+  .tarjetas .card p:not(.entran){display:none}
   .tarjetas .card.beige{grid-column:1/-1}
   .cifra{font-size:26px}
 }
@@ -142,12 +145,14 @@ const ICONOS = {
 };
 
 const MODOS = [
-  { id: 'ordinario', etiqueta: 'Aleatorias' },
-  { id: 'errores', etiqueta: 'Solo mis errores' },
-  { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas' },
-  { id: 'nuevas', etiqueta: 'Nuevas' }
+  { id: 'ordinario', etiqueta: 'Aleatorias', ayuda: 'Al azar entre todas las de los temas elegidos, las hayas hecho o no.' },
+  { id: 'errores', etiqueta: 'Solo mis errores', ayuda: 'Las que fallaste la última vez que las respondiste. Cuando aciertas una, sale de aquí.' },
+  { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
+  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
 ];
-const CANTIDADES = [10, 25, 50, 100];
+const CANTIDADES = [10, 25, 50, 100, 'todas'];
+// El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
+const MAX_PREGUNTAS = 500;
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,6 +177,9 @@ function colorDominio(d) {
   if (d < 80) return { bg: '#5B8FC0', fg: '#FFFFFF' };
   return { bg: '#1E4C7A', fg: '#FFFFFF' };
 }
+
+// Lo ve quien entra con una cuenta sin acceso a los tests.
+const SIN_ACCESO = '<div class="estado" role="status"><div>Tu usuario no tiene acceso a la herramienta de test, lamentamos el inconveniente.<br>Si se trata de un error, por favor comunícanoslo escribiendo a <a href="mailto:tests@ingenierosdelestado.es">tests@ingenierosdelestado.es</a></div></div>';
 
 class PanelOpositor extends HTMLElement {
   static get observedAttributes() { return ['datos', 'estado']; }
@@ -199,7 +207,11 @@ class PanelOpositor extends HTMLElement {
         ((ult && ult.temas) || []).filter((c) => permitidos.has(c)).forEach((c) => this.sel.add(c));
       }
     }
-    if (nombre === 'estado') this.ocupado = false;
+    if (nombre === 'estado') {
+      this.ocupado = false;
+      const c = this.datos && this.datos.enCurso;
+      if (c && valor === 'terminado:' + c.id) this.datos.enCurso = null;
+    }
     this.pintar();
   }
 
@@ -219,10 +231,27 @@ class PanelOpositor extends HTMLElement {
     return suma;
   }
 
+  temasSimulacro(s) {
+    const n = this.temasPermitidos().length;
+    const b = s.bloques || [];
+    const iguales = b.length > 1 && b.every((x) => x.preguntas === b[0].preguntas);
+    const reparto = iguales ? `${num(b[0].preguntas)} preguntas de cada bloque` : b.map((x) => `${num(x.preguntas)} preguntas del bloque ${esc(x.bloque)}`).join(' y ');
+    const quienes = b.length === 1 ? `todos tus temas del bloque ${esc(b[0].bloque)}` : n === 60 ? 'los 60 temas' : 'todos tus temas';
+    return `Entran <b>${quienes}</b>, no solo los que elijas en el mapa${reparto ? ': ' + reparto + (s.reserva ? ` y ${num(s.reserva)} de reserva` : '') : ''}.`;
+  }
+
+  // Preguntas que tendrá el test. El modo ordinario exige la cantidad completa; los repasos generan las que haya.
+  cantidad() {
+    const disp = this.disponibles();
+    if (this.numero === 'todas') return Math.min(disp, MAX_PREGUNTAS);
+    return this.modo === 'ordinario' ? this.numero : Math.min(this.numero, disp);
+  }
+
   // ---------- pintado ----------
   pintar() {
     const raiz = this.shadowRoot;
     const estado = this.getAttribute('estado') || '';
+    if (estado === 'sin-acceso') { raiz.innerHTML = `<style>${ESTILOS}</style>${SIN_ACCESO}`; return; }
     if (!this.datos) {
       const msg = estado.startsWith('error:') ? esc(estado.slice(6)) : 'Cargando tu panel…';
       raiz.innerHTML = `<style>${ESTILOS}</style><div class="estado" role="status">${msg}</div>`;
@@ -278,6 +307,7 @@ class PanelOpositor extends HTMLElement {
         <button class="b-sec self" data-acc="rep-nuevas" ${nNue ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
       <div class="card beige"><div class="cab">${icono('reloj')}Simulacro</div>
         <div class="serif" style="font-size:22px;font-weight:600;line-height:1.2">${s ? esc(s.nombre) + ' · ' + num(s.preguntas) + ' preguntas · ' + num(s.minutos) + ' min' : 'Sin simulacros abiertos ahora'}</div>
+        ${s ? `<p class="entran" style="font-size:14px">${this.temasSimulacro(s)}</p>` : ''}
         <p class="muted" style="font-size:14px">Como el examen: con o sin límite de tiempo, penalización de 1/3 y nota sobre 20.</p>
         <button class="b-osc self" data-acc="simulacros">Ver simulacros</button></div>
     </div>`;
@@ -306,7 +336,6 @@ class PanelOpositor extends HTMLElement {
     else if (elegidos.length === 1) titulo = 'Test del tema ' + elegidos[0].codigo;
     else titulo = elegidos.length + ' temas elegidos: ' + elegidos.slice(0, 6).map((t) => t.codigo).join(', ') + (elegidos.length > 6 ? '…' : '');
     const necesitaTemas = this.modo === 'ordinario' && elegidos.length === 0;
-    // El modo ordinario exige la cantidad completa; los repasos generan las que haya.
     const corto = this.modo === 'ordinario' && !necesitaTemas && disp < this.numero;
     const sinNada = !necesitaTemas && disp === 0;
     const puede = !necesitaTemas && !corto && !sinNada && !this.ocupado && !d.enCurso;
@@ -315,10 +344,11 @@ class PanelOpositor extends HTMLElement {
     const estado = this.getAttribute('estado') || '';
     if (estado.startsWith('error:')) aviso = estado.slice(6);
     else if (d.enCurso) avisoHtml = `Termina o entrega <button class="link" data-acc="continuar">el ${d.enCurso.esSimulacro ? 'simulacro' : 'test'} que tienes a medias</button> antes de empezar otro.`;
-    else if (corto) aviso = `Con estos temas solo hay ${num(disp)} preguntas. Añade temas o baja la cantidad.`;
+    else if (corto) aviso = `Con estos temas solo hay ${num(disp)} preguntas. Añade temas, baja la cantidad o elige «Todas».`;
     else if (sinNada) aviso = 'No hay preguntas de este tipo en los temas elegidos.';
+    else if (this.numero === 'todas' && disp > MAX_PREGUNTAS) aviso = `Hay ${num(disp)} preguntas y el máximo por test es ${MAX_PREGUNTAS}: el test tendrá ${MAX_PREGUNTAS}.`;
     else if (this.modo !== 'ordinario' && disp < this.numero) aviso = `Solo hay ${num(disp)}: el test tendrá esas preguntas.`;
-    const etiquetaBoton = this.ocupado ? 'Creando test…' : necesitaTemas ? 'Elige temas' : 'Empezar test de ' + (this.modo === 'ordinario' ? this.numero : Math.min(this.numero, disp));
+    const etiquetaBoton = this.ocupado ? 'Creando test…' : necesitaTemas ? 'Elige temas' : 'Empezar test de ' + num(this.cantidad());
 
     return `<div class="cabmapa"><div><h2 id="t-mapa" class="serif">Tu mapa del temario</h2><p class="muted" style="font-size:14px;margin-top:4px">Cada casilla es un tema y su color indica cuánto lo dominas. Pulsa los temas para montar un test.</p></div>
         <div class="chips">${bloques.map((b) => `<button class="chip" data-bloque="${esc(b)}">Todo bloque ${esc(b)}</button>`).join('')}<button class="chip" data-acc="flojos">Mis 5 más flojos</button>${this.sel.size ? '<button class="chip" data-acc="limpiar">Quitar selección</button>' : ''}</div></div>
@@ -327,8 +357,8 @@ class PanelOpositor extends HTMLElement {
       <div class="crear">
         <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + ' preguntas disponibles'}</span></div>
         <div class="ctrls">
-          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div></div>
-          <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n}</button>`).join('')}</div></div>
+          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
+          <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}</div></div>
           <button class="b-prim empezar" data-acc="crear" ${puede ? '' : 'disabled'}>${etiquetaBoton}</button>
         </div>
         ${aviso || avisoHtml ? `<div class="aviso" role="status">${avisoHtml || esc(aviso)}</div>` : ''}
@@ -385,7 +415,7 @@ class PanelOpositor extends HTMLElement {
       this.repintarConFoco(`[data-bloque="${b.dataset.bloque}"]`);
     }));
     r.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { this.modo = b.dataset.modo; this.repintarConFoco(`[data-modo="${this.modo}"]`); }));
-    r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
+    r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = b.dataset.num === 'todas' ? 'todas' : Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
     r.querySelectorAll('[data-revisar]').forEach((b) => b.addEventListener('click', () => this.emitir({ tipo: 'revisar', testId: b.dataset.revisar })));
     r.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.acc;
@@ -403,8 +433,7 @@ class PanelOpositor extends HTMLElement {
       } else if (a === 'limpiar') { this.sel.clear(); this.repintarConFoco('[data-acc="flojos"]'); }
       else if (a === 'crear') {
         const temas = this.temasPermitidos().filter((t) => this.sel.has(t.codigo)).map((t) => t.codigo);
-        const n = this.modo === 'ordinario' ? this.numero : Math.min(this.numero, this.disponibles());
-        this.crear(this.modo, temas, n);
+        this.crear(this.modo, temas, this.cantidad());
       }
     }));
   }
@@ -438,6 +467,7 @@ if (!customElements.get('demo-panel-base')) customElements.define('demo-panel-ba
 //   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
 //           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>' | 'cancelado'
+//           | 'sin-acceso'
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | cancelar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
@@ -564,6 +594,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
 summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
 .estado{padding:72px 24px;text-align:center;color:#4A4F57;display:flex;flex-direction:column;gap:16px;align-items:center}
+.estado a{color:#A8454A;font-weight:600;overflow-wrap:anywhere}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container (max-width:700px){
   .wrap{padding:16px 12px 32px;gap:18px}
@@ -655,6 +686,9 @@ const memoria = {
   borrar(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } }
 };
 const ETIQUETA = { bien: 'Acertada', mal: 'Fallada', blanco: 'En blanco', anulada: 'Anulada', reserva: 'Reserva no usada' };
+
+// Lo ve quien entra con una cuenta sin acceso a los tests.
+const SIN_ACCESO = '<div class="estado" role="status"><div>Tu usuario no tiene acceso a la herramienta de test, lamentamos el inconveniente.<br>Si se trata de un error, por favor comunícanoslo escribiendo a <a href="mailto:tests@ingenierosdelestado.es">tests@ingenierosdelestado.es</a></div></div>';
 
 class PantallasIE extends HTMLElement {
   static get observedAttributes() { return ['datos', 'estado']; }
@@ -817,7 +851,8 @@ class PantallasIE extends HTMLElement {
   pintar() {
     const e = this.estado;
     let html;
-    if (e === 'cargando' || !this.datos) {
+    if (e === 'sin-acceso') html = SIN_ACCESO;
+    else if (e === 'cargando' || !this.datos) {
       const error = e.startsWith('error:') ? e.slice(6) : '';
       html = `<div class="estado" role="status">${error ? `<span>${esc(error)}</span><button class="b-sec" data-acc="salir">Volver al inicio</button>` : 'Cargando…'}</div>`;
     } else {
@@ -1063,6 +1098,7 @@ class PantallasIE extends HTMLElement {
     const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene límite de tiempo, sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
     const tarjetas = (d.simulacros || []).map((s) => {
       const abierto = this.elegido === s.codigo;
+      const bloques = s.distribucion || [];
       const min = s.tiempo_segundos ? duracion(s.tiempo_segundos) : 'Sin límite';
       const crono = s.permite_sin_cronometro && s.tiempo_segundos;
       let pie;
@@ -1072,7 +1108,7 @@ class PantallasIE extends HTMLElement {
           <button class="b-prim" data-acc="crear-sim" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : 'Empezar ahora'}</button><button class="b-sec" data-acc="cerrar-sim" ${this.ocupado ? 'disabled' : ''}>Cancelar</button></div>`;
       else pie = `<button class="b-prim" style="align-self:flex-start" data-sim="${esc(s.codigo)}" ${c ? 'disabled' : ''}>Hacer este simulacro</button>`;
       return `<div class="panel"><h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
-        <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd><dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
+        <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd>${bloques.length ? `<dt>Temas</dt><dd>${bloques.length > 1 ? 'Todos los tuyos' : 'Todos los tuyos del bloque ' + esc(bloques[0].bloque)}</dd>` : ''}${bloques.length > 1 ? `<dt>Reparto</dt><dd>${bloques.every((x) => x.preguntas === bloques[0].preguntas) ? num(bloques[0].preguntas) + ' por bloque' : bloques.map((x) => `${num(x.preguntas)} del bloque ${esc(x.bloque)}`).join(' y ')}</dd>` : ''}<dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
     }).join('');
     return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
       ${this.htmlError()}${cont}
@@ -1199,7 +1235,8 @@ if (!customElements.get('demo-pantallas-base')) customElements.define('demo-pant
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
  *      repasar({temas,numero})
- * nav: salir(), simulacros(), tests(), arriba()
+ * nav: salir(), simulacros(), tests(), arriba(),
+ *      terminado(id): ese test ya no está a medias (opcional)
  ***************************************************************/
 
 function crearControlador(el, api, nav) {
@@ -1219,7 +1256,10 @@ function crearControlador(el, api, nav) {
     if (cambia && nav.arriba) nav.arriba();
   };
   const mostrarTest = (t) => {
-    if (t.estado === 'finalizado') pendientes.clear();
+    if (t.estado === 'finalizado') {
+      pendientes.clear();
+      if (nav.terminado) nav.terminado(t.id);
+    }
     mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
   };
 
@@ -1260,7 +1300,8 @@ function crearControlador(el, api, nav) {
       await fn();
     } catch (e) {
       console.error('[IE TESTS] pantallas: ' + (e && e.message));
-      estado('error:' + mensaje);
+      // Solo la página sabe si es la cuenta la que no tiene acceso.
+      estado(e && e.sinAcceso ? 'sin-acceso' : 'error:' + mensaje);
     } finally {
       ocupado = false;
     }
@@ -1296,6 +1337,7 @@ function crearControlador(el, api, nav) {
       pendientes.clear();
       datos = null;
       estado('cancelado');
+      if (nav.terminado) nav.terminado(testId);
       hecho = true;
     });
     cancelando = false;
@@ -1636,7 +1678,7 @@ function crearServidor() {
       return {
         enCurso: c && { id: c.id, esSimulacro: Boolean(c.es_simulacro), titulo: nombreTipo(c) + ' · ' + c.numero_preguntas + (c.numero_preguntas === 1 ? ' pregunta' : ' preguntas'), respondidas: c.preguntas.filter((p) => p.respuesta != null).length, total: c.numero_preguntas, fechaTexto: 'Hoy' },
         repaso: { errores_pendientes: suma((t) => errores(t.codigo)), nunca_acertadas: suma((t) => nunca(t.codigo)), nuevas: suma((t) => Math.max(0, t.preguntas - t.v)) },
-        simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120 },
+        simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120, reserva: 10, bloques: [{ bloque: '1', preguntas: 50 }, { bloque: '2', preguntas: 50 }] },
         temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), nuevas: Math.max(0, t.preguntas - t.v) })),
         stats: { nota_media: media(notas()), porcentaje_aciertos: pct(), preguntas_respondidas: suma((t) => t.r), racha: base.racha },
         notas: notas(),
@@ -1697,12 +1739,12 @@ function crearServidor() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, disponible: true, permite_sin_cronometro: true }]
+          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, distribucion: [{ bloque: '1', preguntas: 4 }, { bloque: '2', preguntas: 4 }], disponible: true, permite_sin_cronometro: true }]
         };
       },
       async crearSimulacro({ cronometro }) {
         await pausa();
-        const orden = [6, 3, 9, 1, 4, 8, 7, 0, 5, 2]; // otro orden que el test normal
+        const orden = [6, 3, 9, 1, 4, 5, 0, 7, 8, 2]; // otro orden que el test normal: 4 de cada bloque y 2 de reserva
         const seg = MINUTOS * 60;
         const t = nuevo(orden.map((i) => BANCO[i]), {
           es_simulacro: true, numero_ordinarias: MAX - NRES, numero_reserva: NRES, configuracion: { puntuacion_maxima: 20 },
@@ -1719,7 +1761,7 @@ function crearServidor() {
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace('<dd>Todos los tuyos</dd>', '<dd>Una muestra de los dos bloques</dd>'); }
   // En la demo no hay preparador que reciba avisos.
   htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }
 }

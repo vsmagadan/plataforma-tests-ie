@@ -31,3 +31,5 @@ No llama a Wix ni a Supabase y no guarda nada. Atributo opcional `enlace`: desti
 ## En Wix
 
 Página «Demo tests», dirección /testprueba, sin inicio de sesión, fuera de los menús y sin indexar. El cronómetro opcional funciona igual que en /test, pero la elección y el tiempo se guardan solo en memoria. «Cancelar test» borra el test a medias del servidor de mentira y no cuenta en nada.
+
+Con «Todas» el test sigue siendo de 10, con un aviso que lo explica. El simulacro de muestra lleva 4 preguntas de cada bloque y 2 de reserva.

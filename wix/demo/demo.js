@@ -148,7 +148,7 @@ function crearServidor() {
       return {
         enCurso: c && { id: c.id, esSimulacro: Boolean(c.es_simulacro), titulo: nombreTipo(c) + ' · ' + c.numero_preguntas + (c.numero_preguntas === 1 ? ' pregunta' : ' preguntas'), respondidas: c.preguntas.filter((p) => p.respuesta != null).length, total: c.numero_preguntas, fechaTexto: 'Hoy' },
         repaso: { errores_pendientes: suma((t) => errores(t.codigo)), nunca_acertadas: suma((t) => nunca(t.codigo)), nuevas: suma((t) => Math.max(0, t.preguntas - t.v)) },
-        simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120 },
+        simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120, reserva: 10, bloques: [{ bloque: '1', preguntas: 50 }, { bloque: '2', preguntas: 50 }] },
         temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), nuevas: Math.max(0, t.preguntas - t.v) })),
         stats: { nota_media: media(notas()), porcentaje_aciertos: pct(), preguntas_respondidas: suma((t) => t.r), racha: base.racha },
         notas: notas(),
@@ -209,12 +209,12 @@ function crearServidor() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, disponible: true, permite_sin_cronometro: true }]
+          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, distribucion: [{ bloque: '1', preguntas: 4 }, { bloque: '2', preguntas: 4 }], disponible: true, permite_sin_cronometro: true }]
         };
       },
       async crearSimulacro({ cronometro }) {
         await pausa();
-        const orden = [6, 3, 9, 1, 4, 8, 7, 0, 5, 2]; // otro orden que el test normal
+        const orden = [6, 3, 9, 1, 4, 5, 0, 7, 8, 2]; // otro orden que el test normal: 4 de cada bloque y 2 de reserva
         const seg = MINUTOS * 60;
         const t = nuevo(orden.map((i) => BANCO[i]), {
           es_simulacro: true, numero_ordinarias: MAX - NRES, numero_reserva: NRES, configuracion: { puntuacion_maxima: 20 },
@@ -231,7 +231,7 @@ function crearServidor() {
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace('<dd>Todos los tuyos</dd>', '<dd>Una muestra de los dos bloques</dd>'); }
   // En la demo no hay preparador que reciba avisos.
   htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }
 }
