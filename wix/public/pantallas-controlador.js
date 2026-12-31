@@ -11,7 +11,8 @@
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
  *      repasar({temas,numero})
- * nav: salir(), simulacros(), tests(), arriba()
+ * nav: salir(), simulacros(), tests(), arriba(),
+ *      terminado(id): ese test ya no está a medias (opcional)
  ***************************************************************/
 
 export function crearControlador(el, api, nav) {
@@ -31,7 +32,10 @@ export function crearControlador(el, api, nav) {
     if (cambia && nav.arriba) nav.arriba();
   };
   const mostrarTest = (t) => {
-    if (t.estado === 'finalizado') pendientes.clear();
+    if (t.estado === 'finalizado') {
+      pendientes.clear();
+      if (nav.terminado) nav.terminado(t.id);
+    }
     mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
   };
 
@@ -109,6 +113,7 @@ export function crearControlador(el, api, nav) {
       pendientes.clear();
       datos = null;
       estado('cancelado');
+      if (nav.terminado) nav.terminado(testId);
       hecho = true;
     });
     cancelando = false;
