@@ -178,7 +178,7 @@ async function datosPanel() {
       nunca_acertadas: Number(repaso && repaso.nunca_acertadas) || 0,
       nuevas: Number(repaso && repaso.nuevas) || 0
     },
-    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_total, minutos: Math.round(sim.tiempo_segundos / 60) } : null,
+    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_total, minutos: Math.round(sim.tiempo_segundos / 60), bloques: sim.distribucion || [], reserva: Number(sim.preguntas_reserva) || 0 } : null,
     temas,
     stats: {
       nota_media: notaMedia,
