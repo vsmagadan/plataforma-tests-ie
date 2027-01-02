@@ -9,6 +9,7 @@
 
 import { crearTestIE, obtenerTestIE, guardarRespuestaIE, finalizarTestIE } from 'backend/tests.web';
 import { crearTestRepasoIE } from 'backend/repaso.web';
+import { obtenerErroresIE } from 'backend/errores.web';
 import { obtenerHistorialIE, obtenerEstadisticasIE, obtenerEstadisticasTemasIE, obtenerEvolucionIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE, obtenerMisIncidenciasIE } from 'backend/incidencias.web';
 import { obtenerPanelIE } from 'backend/panel.web';
@@ -36,6 +37,8 @@ const api = {
   finalizar: finalizarTestIE,
   incidencia: (a) => comunicarIncidenciaIE({ testId: a.testId, preguntaId: a.preguntaId, tipo: a.motivo, comentario: a.comentario }),
   historial,
+  errores: obtenerErroresIE,
+  repasar: (a) => crear({ modalidad: 'errores', temas: a.temas, numero: a.numero }),
   async progreso() {
     const [estadisticas, temas, evolucion, h, avisos] = await Promise.all([
       obtenerEstadisticasIE(), obtenerEstadisticasTemasIE(), obtenerEvolucionIE(90), historial(), obtenerMisIncidenciasIE({ limite: 50 })
@@ -83,6 +86,7 @@ async function accionPanel(event) {
   ocupado = true;
   try {
     if (a.tipo === 'historial') { await estado('pantallas'); await pantallas.progreso(); return; }
+    if (a.tipo === 'errores') { await estado('pantallas'); await pantallas.errores(); return; }
     const t = a.tipo === 'crear' ? await crear(a) : await obtenerTestIE(a.testId);
     pantallas.mostrarTest(t);
     await estado('pantallas');

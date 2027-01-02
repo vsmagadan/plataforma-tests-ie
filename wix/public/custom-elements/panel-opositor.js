@@ -5,7 +5,7 @@
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
 //   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
-//   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' }
+//   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
 // Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos.
 
 const ESTILOS = `
@@ -279,7 +279,8 @@ class PanelOpositor extends HTMLElement {
       <div class="card"><div class="cab">${icono('repaso')}Repasar errores</div>
         <div class="cifra serif">${num(r.errores_pendientes)} <small>pendientes</small></div>
         <p class="muted" style="font-size:14px">Preguntas que fallaste la última vez que las viste.</p>
-        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button></div>
+        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button>
+        <button class="link self" data-acc="errores">Ver la lista de errores</button></div>
       <div class="card"><div class="cab">${icono('nuevas')}Preguntas nuevas</div>
         <div class="cifra serif">${num(r.nuevas)} <small>sin ver</small></div>
         <p class="muted" style="font-size:14px">De tus temas autorizados${Number(r.nunca_acertadas) ? `, hay ${num(r.nunca_acertadas)} ${Number(r.nunca_acertadas) === 1 ? 'pregunta' : 'preguntas'} que nunca has acertado` : ''}.</p>
@@ -402,6 +403,7 @@ class PanelOpositor extends HTMLElement {
       if (a === 'continuar') this.emitir(d.enCurso.esSimulacro ? { tipo: 'simulacros' } : { tipo: 'continuar', testId: d.enCurso.id });
       else if (a === 'simulacros') this.emitir({ tipo: 'simulacros' });
       else if (a === 'historial') this.emitir({ tipo: 'historial' });
+      else if (a === 'errores') this.emitir({ tipo: 'errores' });
       else if (a === 'rep-errores') this.crear('errores', [], Math.min(25, rp.errores_pendientes || 0));
       else if (a === 'rep-nuevas') this.crear('nuevas', [], Math.min(25, rp.nuevas || 0));
       else if (a === 'flojos') {
