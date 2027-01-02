@@ -41,7 +41,8 @@ export function crearControlador(el, api, nav) {
 
   // Guarda de una en una y en orden. Si falla, la respuesta queda pendiente para reintentar.
   async function vaciar() {
-    estado('guardando');
+    // Al entregar o cancelar manda el aviso de «procesando»: el botón sigue bloqueado mientras se guarda lo pendiente.
+    if (!ocupado) estado('guardando');
     while (pendientes.size) {
       const [id, r] = pendientes.entries().next().value;
       let res;
@@ -56,7 +57,7 @@ export function crearControlador(el, api, nav) {
       if (pendientes.get(id) === r) pendientes.delete(id);
       if (res && res.finalizado && res.test) { mostrarTest(res.test); return true; }
     }
-    estado('guardado');
+    if (!ocupado) estado('guardado');
     return true;
   }
   function guardarTodo() {
