@@ -26,6 +26,8 @@ Las acertadas vuelven a los 3, 7, 14, 30 y 60 días según cuántos días distin
 4. `wix/public/enlaces-boe.js`: archivo nuevo en Wix. Tabla de normas y anclas.
 5. Cambian `panel.web.js`, `pantallas-controlador.js`, `panel-opositor.js`, `pantallas-ie.js` y las páginas `tests.js` y `simulacros.js`. `tests.web.js`, `repaso.web.js` y `simulacros.web.js` no cambian.
 
+**Estado (02/01/2027):** las dos migraciones están aplicadas en producción y comprobadas por md5. En el historial de Supabase figuran como `mejoras_de_otras_plataformas`, `mejoras_de_otras_plataformas_funciones_existentes` y `examen_oficial_2026_05_09`. Wix está pendiente de publicar.
+
 **Orden:** primero las dos migraciones y después Wix. Si Wix va antes, el panel funciona igual, pero sin la tarjeta de hoy, los dos tipos nuevos ni la corrección.
 
 ## Contrato con el controlador
