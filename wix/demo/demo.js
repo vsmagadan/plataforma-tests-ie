@@ -309,7 +309,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .vid{background:#1F2328;color:#FAF8F5;padding:28px 0 36px}
 .vid h1{font-size:40px}.vid .cab>div:first-child{gap:8px}
 .vid video{display:block;width:100%;max-width:calc((100vh - 290px)*16/9);min-width:min(100%,560px);aspect-ratio:16/9;margin:24px auto 0;border-radius:12px;background:#FAF8F5}
-.vid video.alto{width:auto;min-width:0;max-width:100%;height:min(78vh,720px);aspect-ratio:9/16;margin-top:16px}
+.vid video.alto{width:auto;min-width:0;max-width:100%;height:min(66vh,720px);aspect-ratio:9/16;margin-top:16px}
 .intro{background:#1F2328;color:#FAF8F5;padding:48px 0 40px}
 .intro button:focus-visible,.vid button:focus-visible,.fin a:focus-visible,.fin button:focus-visible{outline-color:#F0A9AB}
 .cab{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-end;justify-content:space-between}
