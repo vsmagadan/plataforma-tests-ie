@@ -71,7 +71,11 @@ function nombreTipo(t) {
       errores: 'Repaso de errores',
       nunca_acertadas: 'Nunca acertadas',
       nuevas: 'Preguntas nuevas',
-      vistas: 'Preguntas ya vistas'
+      vistas: 'Preguntas ya vistas',
+      hoy: 'Test de hoy',
+      dudosas: 'Dudosas y en blanco',
+      mas_falladas: 'Las más falladas',
+      fallos_test: 'Fallos de un test'
     }[c.modalidad] || 'Repaso';
   }
   return t.tipo === 'monotema' ? 'Monotema' : 'Multitema';
@@ -117,7 +121,7 @@ async function datosPanel() {
   const { wixId, nombre } = await miembro();
   const p = { p_wix_id: wixId };
 
-  const [catalogo, repaso, estTemas, estadisticas, evolucion, enCurso, terminados, simulacros] = await Promise.all([
+  const [catalogo, repaso, estTemas, estadisticas, evolucion, enCurso, terminados, simulacros, mejoras] = await Promise.all([
     rpc('ie_catalogo', p),
     rpc('ie_catalogo_repaso', p),
     rpc('ie_estadisticas_temas', p),
@@ -125,16 +129,21 @@ async function datosPanel() {
     rpc('ie_evolucion', { p_wix_id: wixId, p_dias: 90 }),
     rpc('ie_historial', { p_wix_id: wixId, p_limite: 1, p_offset: 0, p_estado: 'en_curso' }),
     rpc('ie_historial', { p_wix_id: wixId, p_limite: 10, p_offset: 0, p_estado: 'finalizado' }),
-    rpc('ie_catalogo_simulacros', p).catch(() => [])
+    rpc('ie_catalogo_simulacros', p).catch(() => []),
+    // Sin estos datos el panel funciona igual, pero sin «Tu test de hoy» ni los tipos nuevos.
+    rpc('ie_mejoras_panel', p).catch(() => null)
   ]);
 
   const permitidos = new Map((catalogo || []).map((t) => [String(t.codigo), t]));
   const repasoPorTema = new Map(((repaso && repaso.temas) || []).map((t) => [String(t.tema), t]));
 
+  const mejorasPorTema = new Map(((mejoras && mejoras.temas) || []).map((t) => [String(t.tema), t]));
+
   const temas = (estTemas || []).map((t) => {
     const codigo = String(t.tema);
     const cat = permitidos.get(codigo);
     const rp = repasoPorTema.get(codigo) || {};
+    const mj = mejorasPorTema.get(codigo) || {};
     const intentos = Number(t.intentos) || 0;
     return {
       codigo,
@@ -146,7 +155,9 @@ async function datosPanel() {
       cobertura: t.cobertura == null ? null : Number(t.cobertura),
       errores_pendientes: Number(rp.errores_pendientes) || 0,
       nunca_acertadas: Number(rp.nunca_acertadas) || 0,
-      nuevas: Number(rp.nuevas) || 0
+      nuevas: Number(rp.nuevas) || 0,
+      dudosas: Number(mj.dudosas) || 0,
+      mas_falladas: Number(mj.mas_falladas) || 0
     };
   });
 
@@ -167,12 +178,13 @@ async function datosPanel() {
     esSimulacro: Boolean(actual.es_simulacro)
   } : null;
 
-  // El más completo de los disponibles, no el piloto corto.
-  const sim = (simulacros || []).filter((s) => s.disponible).sort((a, b) => b.numero_total - a.numero_total)[0];
+  // El más completo de los disponibles, no el piloto corto. Los exámenes oficiales se eligen en /simulacros.
+  const sim = (simulacros || []).filter((s) => s.disponible && !s.oficial).sort((a, b) => b.numero_total - a.numero_total)[0];
 
   return {
     nombre,
     enCurso: enCursoDatos,
+    hoy: (mejoras && mejoras.hoy) || null,
     repaso: {
       errores_pendientes: Number(repaso && repaso.errores_pendientes) || 0,
       nunca_acertadas: Number(repaso && repaso.nunca_acertadas) || 0,

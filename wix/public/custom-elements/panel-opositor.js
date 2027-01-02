@@ -4,7 +4,8 @@
 // Entrada: atributo "datos" con el JSON que devuelve obtenerPanelIE() (backend/panel.web.js).
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
-//   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
+//   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero, correccion: 'final'|'momento' }
+//     (modalidad: también 'hoy'|'dudosas'|'mas_falladas')
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
 // Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos,
 // y 'terminado:<idTest>' cuando ese test se entrega o se cancela: deja de salir como «a medias» sin esperar a los datos nuevos.
@@ -114,7 +115,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
   .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .tarjetas .card{padding:14px}
   .tarjetas .card p:not(.entran){display:none}
-  .tarjetas .card.beige{grid-column:1/-1}
+  .tarjetas .card.beige,.tarjetas .card.hoy{grid-column:1/-1}
   .cifra{font-size:26px}
 }
 @container (max-width:400px){
@@ -128,6 +129,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 const ICONOS = {
   repaso: '<path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 4v4h4"/>',
   nuevas: '<path d="M12 3v18M3 12h18"/>',
+  hoy: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'
 };
 
@@ -135,11 +137,20 @@ const MODOS = [
   { id: 'ordinario', etiqueta: 'Aleatorias', ayuda: 'Al azar entre todas las de los temas elegidos, las hayas hecho o no.' },
   { id: 'errores', etiqueta: 'Solo mis errores', ayuda: 'Las que fallaste la última vez que las respondiste. Cuando aciertas una, sale de aquí.' },
   { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
-  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
+  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' },
+  { id: 'dudosas', etiqueta: 'Dudosas y en blanco', ayuda: 'Las que dejaste en blanco o marcaste para revisar la última vez que te salieron.', nueva: true },
+  { id: 'mas_falladas', etiqueta: 'Las más falladas', ayuda: 'Las que falla al menos la mitad de los opositores que las han respondido, empezando por las más difíciles.', nueva: true }
+];
+const CORRECCIONES = [
+  { id: 'final', etiqueta: 'Al final', ayuda: 'Ves las respuestas al entregar, como en el examen.' },
+  { id: 'momento', etiqueta: 'Al momento', ayuda: 'Compruebas cada pregunta al responderla y lees su explicación. Una vez comprobada, no se puede cambiar.' }
 ];
 const CANTIDADES = [10, 25, 50, 110, 'todas'];
 // El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
 const MAX_PREGUNTAS = 500;
+
+// La preferencia de corrección se guarda en el navegador y vale también para los repasos.
+const leerCorreccion = () => { try { return localStorage.getItem('ie-correccion') === 'momento' ? 'momento' : 'final'; } catch (e) { return 'final'; } };
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,6 +189,7 @@ class PanelOpositor extends HTMLElement {
     this.sel = new Set();
     this.modo = 'ordinario';
     this.numero = 25;
+    this.correccion = leerCorreccion();
     this.ocupado = false;
   }
 
@@ -215,9 +227,9 @@ class PanelOpositor extends HTMLElement {
   disponibles() {
     const r = this.datos.repaso || {};
     const elegidos = this.temasPermitidos().filter((t) => this.sel.has(t.codigo));
-    const campo = { ordinario: 'preguntas', errores: 'errores_pendientes', nunca_acertadas: 'nunca_acertadas', nuevas: 'nuevas' }[this.modo];
+    const campo = { ordinario: 'preguntas', errores: 'errores_pendientes', nunca_acertadas: 'nunca_acertadas', nuevas: 'nuevas', dudosas: 'dudosas', mas_falladas: 'mas_falladas' }[this.modo];
     const suma = elegidos.reduce((s, t) => s + (Number(t[campo]) || 0), 0);
-    if (elegidos.length === 0 && this.modo !== 'ordinario') return Number(r[campo]) || 0;
+    if (elegidos.length === 0 && this.modo !== 'ordinario') return campo in r ? Number(r[campo]) || 0 : this.temasPermitidos().reduce((s, t) => s + (Number(t[campo]) || 0), 0);
     return suma;
   }
 
@@ -285,7 +297,7 @@ class PanelOpositor extends HTMLElement {
     const s = d.simulacro;
     const nErr = Math.min(25, Number(r.errores_pendientes) || 0);
     const nNue = Math.min(25, Number(r.nuevas) || 0);
-    return `<div class="tarjetas">
+    return `<div class="tarjetas">${this.htmlHoy(d)}
       <div class="card"><div class="cab">${icono('repaso')}Repasar errores</div>
         <div class="cifra serif">${num(r.errores_pendientes)} <small>pendientes</small></div>
         <p class="muted" style="font-size:14px">Preguntas que fallaste la última vez que las viste.</p>
@@ -301,6 +313,19 @@ class PanelOpositor extends HTMLElement {
         <p class="muted" style="font-size:14px">Como el examen: con o sin límite de tiempo, penalización de 1/3 y nota sobre 20.</p>
         <button class="b-osc self" data-acc="simulacros">Ver simulacros</button></div>
     </div>`;
+  }
+
+  // Repaso espaciado: lo elige el servidor. Sin esos datos no hay tarjeta.
+  htmlHoy(d) {
+    const h = d.hoy;
+    if (!h) return '';
+    const n = Number(h.total) || 0;
+    const partes = [[h.fallos, 'que fallaste o dudaste'], [h.repaso, 'que toca repasar'], [h.nuevas, Number(h.nuevas) === 1 ? 'nueva' : 'nuevas']].filter(([c]) => Number(c)).map(([c, t]) => num(c) + ' ' + t);
+    const mezcla = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0];
+    return `<div class="card hoy"><div class="cab">${icono('hoy')}Tu test de hoy</div>
+        <div class="cifra serif">${h.hecho ? 'Hecho' : num(n)} <small>${h.hecho ? 'por hoy' : n === 1 ? 'pregunta' : 'preguntas'}</small></div>
+        <p class="muted entran" style="font-size:14px">${h.hecho ? 'Mañana tendrás otro. Si te quedan ganas, puedes hacer uno más.' : n ? `Elegidas para ti: ${mezcla}.` : 'Ahora no hay preguntas que proponerte.'}</p>
+        <button class="${h.hecho ? 'b-sec' : 'b-prim'} self" data-acc="hoy" ${n && !this.parado() ? '' : 'disabled'}>${h.hecho ? 'Hacer otro' : 'Empezar el test de hoy'}</button></div>`;
   }
 
   htmlMapa(d) {
@@ -345,10 +370,11 @@ class PanelOpositor extends HTMLElement {
       ${bloquesHtml}
       <div class="leyenda"><span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>Sin empezar</span><span><i class="sw" style="background:#E3ECF4"></i>Menos del 40 %</span><span><i class="sw" style="background:#A9C6E0"></i>40–60 %</span><span><i class="sw" style="background:#5B8FC0"></i>60–80 %</span><span><i class="sw" style="background:#1E4C7A"></i>Más del 80 %</span><span><i class="sw" style="background:repeating-linear-gradient(135deg,#F4F1EC 0 3px,#D5CCC1 3px 5px)"></i>Fuera de tu matrícula</span><span class="muted">% de aciertos en el tema</span></div>
       <div class="crear">
-        <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + ' preguntas disponibles'}</span></div>
+        <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + (disp === 1 ? ' pregunta disponible' : ' preguntas disponibles')}</span></div>
         <div class="ctrls">
-          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
+          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.filter((m) => !m.nueva || d.hoy).map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
           <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}</div></div>
+          ${d.hoy ? `<div class="grupo"><span id="l-corr">Corrección</span><div class="seg" role="group" aria-labelledby="l-corr">${CORRECCIONES.map((c) => `<button data-corr="${c.id}" aria-pressed="${this.correccion === c.id}">${c.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${CORRECCIONES.find((c) => c.id === this.correccion).ayuda} Vale para todos tus tests y repasos; los simulacros se corrigen al final.</p></div>` : ''}
           <button class="b-prim empezar" data-acc="crear" ${puede ? '' : 'disabled'}>${etiquetaBoton}</button>
         </div>
         ${aviso || avisoHtml ? `<div class="aviso" role="status">${avisoHtml || esc(aviso)}</div>` : ''}
@@ -406,6 +432,11 @@ class PanelOpositor extends HTMLElement {
     }));
     r.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { this.modo = b.dataset.modo; this.repintarConFoco(`[data-modo="${this.modo}"]`); }));
     r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = b.dataset.num === 'todas' ? 'todas' : Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
+    r.querySelectorAll('[data-corr]').forEach((b) => b.addEventListener('click', () => {
+      this.correccion = b.dataset.corr;
+      try { localStorage.setItem('ie-correccion', this.correccion); } catch (e) { /* sin almacenamiento */ }
+      this.repintarConFoco(`[data-corr="${this.correccion}"]`);
+    }));
     r.querySelectorAll('[data-revisar]').forEach((b) => b.addEventListener('click', () => this.emitir({ tipo: 'revisar', testId: b.dataset.revisar })));
     r.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.acc;
@@ -414,6 +445,7 @@ class PanelOpositor extends HTMLElement {
       else if (a === 'simulacros') this.emitir({ tipo: 'simulacros' });
       else if (a === 'historial') this.emitir({ tipo: 'historial' });
       else if (a === 'errores') this.emitir({ tipo: 'errores' });
+      else if (a === 'hoy') this.crear('hoy', [], Number(d.hoy.total) || 0);
       else if (a === 'rep-errores') this.crear('errores', [], Math.min(25, rp.errores_pendientes || 0));
       else if (a === 'rep-nuevas') this.crear('nuevas', [], Math.min(25, rp.nuevas || 0));
       else if (a === 'flojos') {
@@ -432,7 +464,7 @@ class PanelOpositor extends HTMLElement {
     if (this.parado() || !numero) return;
     this.ocupado = true;
     this.repintarConFoco('[data-acc="crear"]');
-    this.emitir({ tipo: 'crear', modalidad, temas, numero });
+    this.emitir({ tipo: 'crear', modalidad, temas, numero, correccion: this.datos.hoy ? this.correccion : 'final' });
   }
 
   // Tras repintar, devuelve el foco al mismo control para no perder la posición del teclado.
