@@ -17,7 +17,7 @@ Código y esquema de la plataforma de entrenamiento del primer ejercicio del Cue
 
 ## Fase 0 (línea base)
 
-1. `supabase link --project-ref <ref>` y `supabase db dump --schema-only -f supabase/migrations/00000000000000_linea_base.sql`.
+1. ~~Volcar el esquema de producción~~ Hecho: `supabase/migrations/20261219000000_linea_base.sql` (ver `docs/linea-base-supabase.md`).
 2. Copiar el código Velo publicado a `wix/` (backend: `accesos`, `supabase`, `simulacros.web.js`; páginas Tests y Simulacros).
 3. `clasp clone <scriptId> --rootDir apps-script`.
 4. Ejecutar `supabase test db` contra *staging*.

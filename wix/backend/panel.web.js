@@ -20,17 +20,30 @@ function rpc(nombre, parametros) {
   return sbRpc(nombre, parametros);
 }
 
+// Cuentas de la academia cuyo nombre en Wix no es el de una persona.
+const NOMBRES = {
+  '539ae645-991b-4da8-a7e0-268465635f5b': 'Víctor',
+  '4a495973-1112-464b-890d-76a7dd26f63c': 'Víctor'
+};
+
+// Primer nombre para el saludo. Vacío si lo que hay es un usuario o el nombre de una cuenta.
+function nombrePila(texto) {
+  const n = String(texto || '').trim().split(/\s+/)[0].replace(/(\p{Ll})\p{Lu}.*$/u, '$1');
+  if (!/^\p{L}[\p{L}'’-]+$/u.test(n) || /^cuenta$/i.test(n)) return '';
+  return n === n.toLowerCase() || n === n.toUpperCase() ? n[0].toUpperCase() + n.slice(1).toLowerCase() : n;
+}
+
 async function miembro() {
   // obtenerMiembroIE valida la cuenta (estado APPROVED) igual que el resto de la plataforma.
   const { id } = await obtenerMiembroIE();
   let nombre = '';
   try {
     const m = await currentMember.getMember({ fieldsets: ['FULL'] });
-    nombre = (m && m.contactDetails && m.contactDetails.firstName) || (m && m.profile && m.profile.nickname) || '';
+    nombre = NOMBRES[id] || nombrePila(m && m.contactDetails && m.contactDetails.firstName) || nombrePila(m && m.profile && m.profile.nickname);
   } catch (e) {
     nombre = '';
   }
-  return { wixId: id, nombre: String(nombre).trim().split(' ')[0] };
+  return { wixId: id, nombre };
 }
 
 function fechaCorta(iso) {
@@ -154,7 +167,8 @@ async function datosPanel() {
     esSimulacro: Boolean(actual.es_simulacro)
   } : null;
 
-  const sim = (simulacros || []).find((s) => s.disponible);
+  // El más completo de los disponibles, no el piloto corto.
+  const sim = (simulacros || []).filter((s) => s.disponible).sort((a, b) => b.numero_total - a.numero_total)[0];
 
   return {
     nombre,
@@ -164,7 +178,7 @@ async function datosPanel() {
       nunca_acertadas: Number(repaso && repaso.nunca_acertadas) || 0,
       nuevas: Number(repaso && repaso.nuevas) || 0
     },
-    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_preguntas, minutos: Math.round(sim.tiempo_segundos / 60) } : null,
+    simulacro: sim ? { codigo: sim.codigo, nombre: sim.nombre, preguntas: sim.numero_total, minutos: Math.round(sim.tiempo_segundos / 60), bloques: sim.distribucion || [], reserva: Number(sim.preguntas_reserva) || 0 } : null,
     temas,
     stats: {
       nota_media: notaMedia,
