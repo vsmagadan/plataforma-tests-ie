@@ -23,6 +23,7 @@ import wixWindow from 'wix-window-frontend';
 let ocupado = false;
 let cargas = 0;
 let pantallas;
+let datosPanel = null; // los últimos que se pintaron en el panel
 
 const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
   const r = Math.floor(Math.random() * 16);
@@ -59,6 +60,7 @@ async function mostrarInicio() {
   try {
     const datos = await obtenerPanelIE();
     if (carga !== cargas) return; // hay otra carga más reciente
+    datosPanel = datos;
     p.setAttribute('datos', JSON.stringify(datos));
     p.setAttribute('estado', 'listo');
   } catch (e) {
@@ -111,8 +113,13 @@ $w.onReady(function () {
     salir: mostrarInicio,
     tests: mostrarInicio,
     simulacros: () => wixLocation.to('/simulacros'),
-    // El panel tarda en recargarse: el aviso del test a medias se quita ya.
-    terminado: (id) => $w('#panelOpositor').setAttribute('estado', 'terminado:' + id),
+    // El panel tarda en recargarse: el aviso del test a medias se quita ya. Se cambian los datos y no el
+    // «estado», porque Wix quita el panel de la página durante el test y solo conserva el último valor.
+    terminado: (id) => {
+      if (!datosPanel || !datosPanel.enCurso || datosPanel.enCurso.id !== id) return;
+      datosPanel = { ...datosPanel, enCurso: null };
+      $w('#panelOpositor').setAttribute('datos', JSON.stringify(datosPanel));
+    },
     arriba
   });
   $w('#panelOpositor').on('accion', accionPanel);

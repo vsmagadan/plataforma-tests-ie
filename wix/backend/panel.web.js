@@ -159,7 +159,7 @@ async function datosPanel() {
   const enCursoDatos = actual ? {
     id: actual.id,
     titulo: (actual.es_simulacro ? 'Simulacro' : nombreTipo(actual)) +
-      (temasActual.length ? ' · ' + (temasActual.length > 4 ? temasActual.length + ' temas' : 'temas ' + temasActual.join(', ')) : '') +
+      (temasActual.length ? ' · ' + (temasActual.length > 4 ? temasActual.length + ' temas' : (temasActual.length === 1 ? 'tema ' : 'temas ') + temasActual.join(', ')) : '') +
       ' · ' + actual.numero_preguntas + ' preguntas',
     respondidas: Number(actual.respondidas) || 0,
     total: Number(actual.numero_preguntas) || 0,

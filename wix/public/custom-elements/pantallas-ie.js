@@ -89,6 +89,8 @@ button.op:hover{border-color:#1F2328}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
 .aviso.ok{color:#1E4C7A;background:#E3ECF4}
 .guard{font-size:13px;color:#4A4F57;min-height:20px}
+.teclas{display:none;font-size:13px;color:#4A4F57}
+@media (hover:hover) and (pointer:fine){.teclas{display:block}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px}
 .kpi b{display:block;font-size:32px;font-weight:600;line-height:1}
 .kpi small{display:block;font-size:13px;color:#4A4F57;margin-top:4px}
@@ -149,6 +151,9 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
   .pie-test button{flex:1 1 40%}
   .main:has(.reloj) .lado{display:contents}
   .main:has(.reloj) .reloj{order:-1;width:100%}
+  /* Con el cronómetro oculto, la pregunta va antes: en el móvil cada línea cuenta. */
+  .main:has(.reloj .quieto) .reloj{order:0}
+  .cab:has([data-acc="salir"]) .acc button{padding:8px 12px;font-size:14px}
   .reloj .oscuro{padding:14px 18px;gap:6px}
   .main:has(.reloj) .lado .panel{width:100%}
   .tema{grid-template-columns:40px minmax(0,1fr) 52px}
@@ -261,6 +266,8 @@ class PantallasIE extends HTMLElement {
   connectedCallback() {
     this.addEventListener('keydown', this.onTecla);
     this.ultimo = Date.now();
+    // Wix crea el elemento al cambiar de estado, ya con sus datos: sin el foco dentro, el teclado no responde.
+    if (this.enTest) this.focoTitulo = true;
     this.pintar();
     this.arrancarReloj();
   }
@@ -475,6 +482,7 @@ class PantallasIE extends HTMLElement {
           <div class="pie-test"><button class="b-sec" data-acc="ant" ${this.i === 0 ? 'disabled' : ''}>Anterior</button>
             ${ultima ? '<button class="b-prim" data-acc="pedir-entrega">Terminar</button>' : '<button class="b-prim" data-acc="sig">Siguiente</button>'}</div>
           <div class="guard" id="guard" role="status">${this.htmlGuardado()}</div>
+          <p class="teclas">Con el teclado: A, B, C y D responden; ← y → cambian de pregunta.</p>
         </section>
         <aside class="lado">
           ${this.htmlReloj()}

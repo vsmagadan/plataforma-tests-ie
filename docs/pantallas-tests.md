@@ -57,7 +57,7 @@ Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») est�
 2. Vale igual para tests, repasos y simulacros, con límite de tiempo o sin él.
 3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
 4. Si falla la conexión, el test sigue a medias con sus respuestas.
-5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento (`estado="terminado:<id>"`), sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos.
+5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento, sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos. La página cambia `datos` (no `estado`): Wix quita el panel durante el test y solo conserva el último valor de cada atributo.
 
 Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
