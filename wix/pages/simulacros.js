@@ -11,6 +11,7 @@ import { cancelarTestIE } from 'backend/cancelar.web';
 import { obtenerHistorialIE } from 'backend/estadisticas.web';
 import { comunicarIncidenciaIE } from 'backend/incidencias.web';
 import { sinAccesoIE } from 'backend/acceso.web';
+import { crearTestEspecialIE, activarCorreccionIE, obtenerExtrasIE } from 'backend/mejoras.web';
 import { crearControlador } from 'public/pantallas-controlador.js';
 import { local } from 'wix-storage-frontend';
 import wixLocation from 'wix-location-frontend';
@@ -35,6 +36,13 @@ function solicitudPara(modelo, cronometro) {
   return s;
 }
 
+// Si falla la red y se repite, se pide el mismo repaso y no otro.
+let repaso = null;
+function solicitudRepaso(testId) {
+  if (!repaso || repaso.testId !== testId) repaso = { testId, id: uuid() };
+  return repaso.id;
+}
+
 const api = {
   obtenerTest: obtenerSimulacroIE,
   guardar: (r) => guardarRespuestaSimulacroIE(r.testId, r.preguntaId, r.respuesta, r.revision),
@@ -56,6 +64,14 @@ const api = {
     const t = await crearSimulacroIE(solicitudPara(codigo, cronometro !== false));
     local.removeItem(SOLICITUD);
     return t;
+  },
+  extras: obtenerExtrasIE,
+  // El repaso de los fallos es un test normal: se hace en /test.
+  async repasarFallos({ testId, correccion }) {
+    const t = await crearTestEspecialIE({ modalidad: 'fallos_test', testOrigen: testId, solicitudId: solicitudRepaso(testId) });
+    if (correccion === 'momento') await activarCorreccionIE(t.id);
+    repaso = null;
+    wixLocation.to('/test?abrir=' + t.id);
   }
 };
 

@@ -31,7 +31,7 @@ Sustituye la pantalla con la que empieza hoy la página Tests por un panel visua
 
 - Un alumno sin tests ve el panel sin errores y con el mensaje «Todavía no has terminado ningún test».
 - Las casillas de los temas que no tiene en la matrícula salen rayadas y no se pueden pulsar.
-- Con un test a medias no se puede empezar otro. **Continuar test** abre ese mismo test. Si lo que tiene a medias es un simulacro, el botón lleva a /simulacros.
+- Con un test a medias, o mientras se recargan los datos, no se puede empezar otro: tampoco desde «Repasar errores» ni «Test de 25 nuevas». **Continuar test** abre ese mismo test. Si lo que tiene a medias es un simulacro, el botón lleva a /simulacros.
 - Si hay 9 errores y se piden 25 con *Solo mis errores*, se crea un test de 9.
 - **Nuevo test**, en la pantalla de resultados, vuelve al panel con los datos actualizados.
 - **Ver historial completo** abre «Mi progreso».

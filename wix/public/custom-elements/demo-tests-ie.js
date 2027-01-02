@@ -1,4 +1,6 @@
 // GENERADO por wix/demo/construir.mjs. No editar a mano: cambiar los originales y volver a construir.
+// El almacén del navegador se sustituye por uno en memoria: al cerrar la página no queda nada.
+((localStorage) => {
 (() => {
 // Panel de inicio del opositor (plataforma de test IE).
 // Elemento personalizado de Wix: <panel-opositor>.
@@ -6,7 +8,8 @@
 // Entrada: atributo "datos" con el JSON que devuelve obtenerPanelIE() (backend/panel.web.js).
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   { tipo: 'continuar', testId }   (si el test a medias es un simulacro: { tipo: 'simulacros' })
-//   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero }
+//   { tipo: 'crear', modalidad: 'ordinario'|'errores'|'nunca_acertadas'|'nuevas', temas: [...], numero, correccion: 'final'|'momento' }
+//     (modalidad: también 'hoy'|'dudosas'|'mas_falladas')
 //   { tipo: 'simulacros' } | { tipo: 'revisar', testId } | { tipo: 'historial' } | { tipo: 'errores' }
 // Atributo opcional "estado": 'cargando' | 'error:<mensaje>' | 'sin-acceso' para mostrar avisos,
 // y 'terminado:<idTest>' cuando ese test se entrega o se cancela: deja de salir como «a medias» sin esperar a los datos nuevos.
@@ -41,8 +44,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 button:disabled{cursor:not-allowed}
 .b-prim{background:#A8454A;color:#fff;border:none}
 .b-prim:hover:not(:disabled){background:#7E3236}
+.b-prim:disabled{background:#857A6F}
 .b-osc{background:#1F2328;color:#fff;border:none}
 .b-sec{background:#fff;color:#1F2328;border:1px solid #1F2328}
+.b-sec:disabled{color:#6B7078;border-color:#D5CCC1}
 .b-claro{background:#FAF8F5;color:#1F2328;border:none}
 .b-fant{background:transparent;color:#FAF8F5;border:1px solid #5E636B;font-weight:500}
 .self{align-self:flex-start}
@@ -114,7 +119,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
   .tarjetas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .tarjetas .card{padding:14px}
   .tarjetas .card p:not(.entran){display:none}
-  .tarjetas .card.beige{grid-column:1/-1}
+  .tarjetas .card.beige,.tarjetas .card.hoy{grid-column:1/-1}
   .cifra{font-size:26px}
 }
 @container (max-width:400px){
@@ -128,6 +133,7 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 const ICONOS = {
   repaso: '<path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 4v4h4"/>',
   nuevas: '<path d="M12 3v18M3 12h18"/>',
+  hoy: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
   reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'
 };
 
@@ -135,11 +141,20 @@ const MODOS = [
   { id: 'ordinario', etiqueta: 'Aleatorias', ayuda: 'Al azar entre todas las de los temas elegidos, las hayas hecho o no.' },
   { id: 'errores', etiqueta: 'Solo mis errores', ayuda: 'Las que fallaste la última vez que las respondiste. Cuando aciertas una, sale de aquí.' },
   { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
-  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
+  { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' },
+  { id: 'dudosas', etiqueta: 'Dudosas y en blanco', ayuda: 'Las que dejaste en blanco o marcaste para revisar la última vez que te salieron.', nueva: true },
+  { id: 'mas_falladas', etiqueta: 'Las más falladas', ayuda: 'Las que falla al menos la mitad de los opositores que las han respondido, empezando por las más difíciles.', nueva: true }
+];
+const CORRECCIONES = [
+  { id: 'final', etiqueta: 'Al final', ayuda: 'Ves las respuestas al entregar, como en el examen.' },
+  { id: 'momento', etiqueta: 'Al momento', ayuda: 'Compruebas cada pregunta al responderla y lees su explicación. Una vez comprobada, no se puede cambiar.' }
 ];
 const CANTIDADES = [10, 25, 50, 110, 'todas'];
 // El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
 const MAX_PREGUNTAS = 500;
+
+// La preferencia de corrección se guarda en el navegador y vale también para los repasos.
+const leerCorreccion = () => { try { return localStorage.getItem('ie-correccion') === 'momento' ? 'momento' : 'final'; } catch (e) { return 'final'; } };
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,6 +193,7 @@ class PanelOpositor extends HTMLElement {
     this.sel = new Set();
     this.modo = 'ordinario';
     this.numero = 25;
+    this.correccion = leerCorreccion();
     this.ocupado = false;
   }
 
@@ -206,15 +222,18 @@ class PanelOpositor extends HTMLElement {
     this.dispatchEvent(new CustomEvent('accion', { detail: detalle, bubbles: true, composed: true }));
   }
 
+  // No se crea un test si ya se está creando uno, si hay otro a medias o si los datos son los de antes y aún se recargan.
+  parado() { return this.ocupado || Boolean(this.datos.enCurso) || this.getAttribute('estado') === 'cargando'; }
+
   // ---------- cálculo ----------
   temasPermitidos() { return (this.datos.temas || []).filter((t) => t.permitido); }
 
   disponibles() {
     const r = this.datos.repaso || {};
     const elegidos = this.temasPermitidos().filter((t) => this.sel.has(t.codigo));
-    const campo = { ordinario: 'preguntas', errores: 'errores_pendientes', nunca_acertadas: 'nunca_acertadas', nuevas: 'nuevas' }[this.modo];
+    const campo = { ordinario: 'preguntas', errores: 'errores_pendientes', nunca_acertadas: 'nunca_acertadas', nuevas: 'nuevas', dudosas: 'dudosas', mas_falladas: 'mas_falladas' }[this.modo];
     const suma = elegidos.reduce((s, t) => s + (Number(t[campo]) || 0), 0);
-    if (elegidos.length === 0 && this.modo !== 'ordinario') return Number(r[campo]) || 0;
+    if (elegidos.length === 0 && this.modo !== 'ordinario') return campo in r ? Number(r[campo]) || 0 : this.temasPermitidos().reduce((s, t) => s + (Number(t[campo]) || 0), 0);
     return suma;
   }
 
@@ -282,22 +301,35 @@ class PanelOpositor extends HTMLElement {
     const s = d.simulacro;
     const nErr = Math.min(25, Number(r.errores_pendientes) || 0);
     const nNue = Math.min(25, Number(r.nuevas) || 0);
-    return `<div class="tarjetas">
+    return `<div class="tarjetas">${this.htmlHoy(d)}
       <div class="card"><div class="cab">${icono('repaso')}Repasar errores</div>
         <div class="cifra serif">${num(r.errores_pendientes)} <small>pendientes</small></div>
         <p class="muted" style="font-size:14px">Preguntas que fallaste la última vez que las viste.</p>
-        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button>
+        <button class="b-prim self" data-acc="rep-errores" ${nErr && !this.parado() ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button>
         <button class="link self" data-acc="errores">Ver la lista de errores</button></div>
       <div class="card"><div class="cab">${icono('nuevas')}Preguntas nuevas</div>
         <div class="cifra serif">${num(r.nuevas)} <small>sin ver</small></div>
         <p class="muted" style="font-size:14px">De tus temas autorizados${Number(r.nunca_acertadas) ? `, hay ${num(r.nunca_acertadas)} ${Number(r.nunca_acertadas) === 1 ? 'pregunta' : 'preguntas'} que nunca has acertado` : ''}.</p>
-        <button class="b-sec self" data-acc="rep-nuevas" ${nNue ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
+        <button class="b-sec self" data-acc="rep-nuevas" ${nNue && !this.parado() ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
       <div class="card beige"><div class="cab">${icono('reloj')}Simulacro</div>
         <div class="serif" style="font-size:22px;font-weight:600;line-height:1.2">${s ? esc(s.nombre) + ' · ' + num(s.preguntas) + ' preguntas · ' + num(s.minutos) + ' min' : 'Sin simulacros abiertos ahora'}</div>
         ${s ? `<p class="entran" style="font-size:14px">${this.temasSimulacro(s)}</p>` : ''}
         <p class="muted" style="font-size:14px">Como el examen: con o sin límite de tiempo, penalización de 1/3 y nota sobre 20.</p>
         <button class="b-osc self" data-acc="simulacros">Ver simulacros</button></div>
     </div>`;
+  }
+
+  // Repaso espaciado: lo elige el servidor. Sin esos datos no hay tarjeta.
+  htmlHoy(d) {
+    const h = d.hoy;
+    if (!h) return '';
+    const n = Number(h.total) || 0;
+    const partes = [[h.fallos, 'que fallaste o dudaste'], [h.repaso, 'que toca repasar'], [h.nuevas, Number(h.nuevas) === 1 ? 'nueva' : 'nuevas']].filter(([c]) => Number(c)).map(([c, t]) => num(c) + ' ' + t);
+    const mezcla = partes.length > 1 ? partes.slice(0, -1).join(', ') + ' y ' + partes[partes.length - 1] : partes[0];
+    return `<div class="card hoy"><div class="cab">${icono('hoy')}Tu test de hoy</div>
+        <div class="cifra serif">${h.hecho ? 'Hecho' : num(n)} <small>${h.hecho ? 'por hoy' : n === 1 ? 'pregunta' : 'preguntas'}</small></div>
+        <p class="muted entran" style="font-size:14px">${h.hecho ? 'Mañana tendrás otro. Si te quedan ganas, puedes hacer uno más.' : n ? `Elegidas para ti: ${mezcla}.` : 'Ahora no hay preguntas que proponerte.'}</p>
+        <button class="${h.hecho ? 'b-sec' : 'b-prim'} self" data-acc="hoy" ${n && !this.parado() ? '' : 'disabled'}>${h.hecho ? 'Hacer otro' : 'Empezar el test de hoy'}</button></div>`;
   }
 
   htmlMapa(d) {
@@ -325,7 +357,7 @@ class PanelOpositor extends HTMLElement {
     const necesitaTemas = this.modo === 'ordinario' && elegidos.length === 0;
     const corto = this.modo === 'ordinario' && !necesitaTemas && disp < this.numero;
     const sinNada = !necesitaTemas && disp === 0;
-    const puede = !necesitaTemas && !corto && !sinNada && !this.ocupado && !d.enCurso;
+    const puede = !necesitaTemas && !corto && !sinNada && !this.parado();
     let aviso = '';
     let avisoHtml = '';
     const estado = this.getAttribute('estado') || '';
@@ -342,10 +374,11 @@ class PanelOpositor extends HTMLElement {
       ${bloquesHtml}
       <div class="leyenda"><span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>Sin empezar</span><span><i class="sw" style="background:#E3ECF4"></i>Menos del 40 %</span><span><i class="sw" style="background:#A9C6E0"></i>40–60 %</span><span><i class="sw" style="background:#5B8FC0"></i>60–80 %</span><span><i class="sw" style="background:#1E4C7A"></i>Más del 80 %</span><span><i class="sw" style="background:repeating-linear-gradient(135deg,#F4F1EC 0 3px,#D5CCC1 3px 5px)"></i>Fuera de tu matrícula</span><span class="muted">% de aciertos en el tema</span></div>
       <div class="crear">
-        <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + ' preguntas disponibles'}</span></div>
+        <div class="linea"><b style="font-size:16px">${esc(titulo)}</b><span class="muted" style="font-size:14px">${necesitaTemas ? '' : num(disp) + (disp === 1 ? ' pregunta disponible' : ' preguntas disponibles')}</span></div>
         <div class="ctrls">
-          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
+          <div class="grupo"><span id="l-modo">Qué preguntas</span><div class="seg" role="group" aria-labelledby="l-modo">${MODOS.filter((m) => !m.nueva || d.hoy).map((m) => `<button data-modo="${m.id}" aria-pressed="${this.modo === m.id}">${m.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${MODOS.find((m) => m.id === this.modo).ayuda}</p></div>
           <div class="grupo"><span id="l-num">Cuántas</span><div class="seg num" role="group" aria-labelledby="l-num">${CANTIDADES.map((n) => `<button data-num="${n}" aria-pressed="${this.numero === n}">${n === 'todas' ? 'Todas' : n}</button>`).join('')}</div></div>
+          ${d.hoy ? `<div class="grupo"><span id="l-corr">Corrección</span><div class="seg" role="group" aria-labelledby="l-corr">${CORRECCIONES.map((c) => `<button data-corr="${c.id}" aria-pressed="${this.correccion === c.id}">${c.etiqueta}</button>`).join('')}</div><p class="ayuda" aria-live="polite">${CORRECCIONES.find((c) => c.id === this.correccion).ayuda} Vale para todos tus tests y repasos; los simulacros se corrigen al final.</p></div>` : ''}
           <button class="b-prim empezar" data-acc="crear" ${puede ? '' : 'disabled'}>${etiquetaBoton}</button>
         </div>
         ${aviso || avisoHtml ? `<div class="aviso" role="status">${avisoHtml || esc(aviso)}</div>` : ''}
@@ -403,6 +436,11 @@ class PanelOpositor extends HTMLElement {
     }));
     r.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => { this.modo = b.dataset.modo; this.repintarConFoco(`[data-modo="${this.modo}"]`); }));
     r.querySelectorAll('[data-num]').forEach((b) => b.addEventListener('click', () => { this.numero = b.dataset.num === 'todas' ? 'todas' : Number(b.dataset.num); this.repintarConFoco(`[data-num="${this.numero}"]`); }));
+    r.querySelectorAll('[data-corr]').forEach((b) => b.addEventListener('click', () => {
+      this.correccion = b.dataset.corr;
+      try { localStorage.setItem('ie-correccion', this.correccion); } catch (e) { /* sin almacenamiento */ }
+      this.repintarConFoco(`[data-corr="${this.correccion}"]`);
+    }));
     r.querySelectorAll('[data-revisar]').forEach((b) => b.addEventListener('click', () => this.emitir({ tipo: 'revisar', testId: b.dataset.revisar })));
     r.querySelectorAll('[data-acc]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.acc;
@@ -411,6 +449,7 @@ class PanelOpositor extends HTMLElement {
       else if (a === 'simulacros') this.emitir({ tipo: 'simulacros' });
       else if (a === 'historial') this.emitir({ tipo: 'historial' });
       else if (a === 'errores') this.emitir({ tipo: 'errores' });
+      else if (a === 'hoy') this.crear('hoy', [], Number(d.hoy.total) || 0);
       else if (a === 'rep-errores') this.crear('errores', [], Math.min(25, rp.errores_pendientes || 0));
       else if (a === 'rep-nuevas') this.crear('nuevas', [], Math.min(25, rp.nuevas || 0));
       else if (a === 'flojos') {
@@ -426,10 +465,10 @@ class PanelOpositor extends HTMLElement {
   }
 
   crear(modalidad, temas, numero) {
-    if (this.ocupado || !numero) return;
+    if (this.parado() || !numero) return;
     this.ocupado = true;
     this.repintarConFoco('[data-acc="crear"]');
-    this.emitir({ tipo: 'crear', modalidad, temas, numero });
+    this.emitir({ tipo: 'crear', modalidad, temas, numero, correccion: this.datos.hoy ? this.correccion : 'final' });
   }
 
   // Tras repintar, devuelve el foco al mismo control para no perder la posición del teclado.
@@ -443,8 +482,7 @@ class PanelOpositor extends HTMLElement {
 if (!customElements.get('demo-panel-base')) customElements.define('demo-panel-base', PanelOpositor);
 
 })();
-// El almacén del navegador se sustituye por uno en memoria: al cerrar la página no queda nada.
-((localStorage) => {
+(() => {
 // Pantallas de la plataforma de test IE: hacer el test, resultado y revisión,
 // lista de errores, progreso e historial, y simulacros. Elemento personalizado de Wix: <pantallas-ie>.
 // Mismo estilo que <panel-opositor>. Solo pinta: quien habla con Supabase es la página,
@@ -454,12 +492,13 @@ if (!customElements.get('demo-panel-base')) customElements.define('demo-panel-ba
 //   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
 //           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>' | 'cancelado'
-//           | 'sin-acceso'
+//           | 'sin-acceso' | 'corregida:<json de la pregunta corregida>'
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | cancelar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
 //   abrir { testId } | historial { offset, filtro } | incidencia { testId, preguntaId, motivo, comentario }
-//   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero }
+//   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero, correccion }
+//   corregir { testId, preguntaId } (solo con corrección al momento) | repasar-fallos { testId, correccion }
 
 // Todo dentro de una función: comparte página con panel-opositor.js, que usa los mismos nombres.
 (() => {
@@ -536,6 +575,8 @@ button.op:hover{border-color:#1F2328}
 .aviso{font-size:14px;color:#8A3A12;background:#FBEBDD;border-radius:8px;padding:10px 14px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap}
 .aviso.ok{color:#1E4C7A;background:#E3ECF4}
 .guard{font-size:13px;color:#4A4F57;min-height:20px}
+.teclas{display:none;font-size:13px;color:#4A4F57}
+@media (hover:hover) and (pointer:fine){.teclas{display:block}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:16px}
 .kpi b{display:block;font-size:32px;font-weight:600;line-height:1}
 .kpi small{display:block;font-size:13px;color:#4A4F57;margin-top:4px}
@@ -549,6 +590,7 @@ button.op:hover{border-color:#1F2328}
 .et.bien{background:#E3ECF4;color:#1E4C7A}.et.mal{background:#FBEDED;color:#7E3236}
 .porque{background:#FAF8F5;border:1px solid #E8E2DA;border-left:4px solid #A8454A;border-radius:12px;padding:16px 20px;overflow-wrap:anywhere;white-space:pre-line}
 .porque b{display:block;margin-bottom:4px}
+.porque a{color:#A8454A;font-weight:600;text-underline-offset:2px}.porque a:hover{color:#7E3236}
 .form{background:#FAF8F5;border:1px solid #E8E2DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .form label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 select,textarea{width:100%;background:#fff;color:#1F2328;border:1px solid #857A6F;border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px;font-weight:400}
@@ -596,6 +638,9 @@ summary::before{content:"▸"}details[open]>summary::before{content:"▾"}
   .pie-test button{flex:1 1 40%}
   .main:has(.reloj) .lado{display:contents}
   .main:has(.reloj) .reloj{order:-1;width:100%}
+  /* Con el cronómetro oculto, la pregunta va antes: en el móvil cada línea cuenta. */
+  .main:has(.reloj .quieto) .reloj{order:0}
+  .cab:has([data-acc="salir"]) .acc button{padding:8px 12px;font-size:14px}
   .reloj .oscuro{padding:14px 18px;gap:6px}
   .main:has(.reloj) .lado .panel{width:100%}
   .tema{grid-template-columns:40px minmax(0,1fr) 52px}
@@ -649,7 +694,7 @@ function fecha(iso) {
 function tipoTest(t) {
   const c = t.configuracion || {};
   if (t.es_simulacro) return 'Simulacro';
-  if (c.modo === 'repaso') return { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', vistas: 'Preguntas ya vistas' }[c.modalidad] || 'Repaso';
+  if (c.modo === 'repaso') return { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', vistas: 'Preguntas ya vistas', hoy: 'Test de hoy', dudosas: 'Dudosas y en blanco', mas_falladas: 'Las más falladas', fallos_test: 'Fallos de un test' }[c.modalidad] || 'Repaso';
   return t.tipo === 'monotema' ? 'Monotema' : 'Multitema';
 }
 function temasTest(t) {
@@ -672,6 +717,20 @@ const memoria = {
   poner(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
   borrar(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } }
 };
+// La elige el opositor en el panel.
+const correccion = () => (memoria.leer('ie-correccion') === 'momento' ? 'momento' : 'final');
+// Explicación con sus enlaces al BOE: [[desde, hasta, url], …], calculados en public/enlaces-boe.js.
+function explicacion(p) {
+  const t = String(p.justificacion || '').trim();
+  let hasta = 0;
+  let html = '';
+  (p.enlaces || []).forEach(([a, b, url]) => {
+    if (!/^https:\/\/(www\.boe\.es|eur-lex\.europa\.eu)\//.test(url) || a < hasta) return;
+    html += esc(t.slice(hasta, a)) + `<a href="${esc(url)}" target="_blank" rel="noopener" title="Abrir en ${url.includes('boe.es') ? 'el BOE' : 'EUR-Lex'}, en otra pestaña">${esc(t.slice(a, b))}</a>`;
+    hasta = b;
+  });
+  return html + esc(t.slice(hasta));
+}
 const ETIQUETA = { bien: 'Acertada', mal: 'Fallada', blanco: 'En blanco', anulada: 'Anulada', reserva: 'Reserva no usada' };
 
 // Lo ve quien entra con una cuenta sin acceso a los tests.
@@ -708,6 +767,8 @@ class PantallasIE extends HTMLElement {
   connectedCallback() {
     this.addEventListener('keydown', this.onTecla);
     this.ultimo = Date.now();
+    // Wix crea el elemento al cambiar de estado, ya con sus datos: sin el foco dentro, el teclado no responde.
+    if (this.enTest) this.focoTitulo = true;
     this.pintar();
     this.arrancarReloj();
   }
@@ -750,6 +811,16 @@ class PantallasIE extends HTMLElement {
       this.reiniciar();
     }
     if (v.startsWith('incidencia-ok:')) { this.enviadas.add(v.slice(14)); this.avisando = null; this.borrador = {}; }
+    if (v.startsWith('corregida:') && this.enTest) {
+      const r = JSON.parse(v.slice(10));
+      const p = this.datos.test.preguntas.find((x) => x.id === r.id);
+      if (p) Object.assign(p, r);
+      this.pintar();
+      // La explicación queda a la vista y el foco, en el botón que sigue.
+      const caja = this.shadowRoot.getElementById('solucion');
+      if (caja && p && p === this.datos.test.preguntas[this.i]) { this.enfocar('.pie-test .b-prim'); caja.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     if (v.startsWith('error:')) { this.confirmando = false; this.cancelando = false; this.subirLista = false; }
     // Guardar una respuesta solo cambia el aviso: no se repinta la pregunta.
     const g = this.shadowRoot.getElementById('guard');
@@ -895,9 +966,13 @@ class PantallasIE extends HTMLElement {
     const marcadas = ps.filter((x) => x.revision).length;
     const blancos = ps.length - hechas;
     const ultima = this.i === ps.length - 1;
+    const momento = (t.configuracion || {}).correccion === 'momento';
+    const como = (x) => (x.corregida ? (x.es_correcta ? 'bien' : 'mal') : x.respuesta != null ? 'hecha' : '');
+    const dice = (x) => (x.corregida ? (x.es_correcta ? 'acertada' : 'fallada') : x.respuesta != null ? 'respondida' : 'en blanco');
+    const comprobar = momento && !p.corregida ? `<button class="b-osc" data-acc="corregir" ${p.respuesta == null || this.ocupado ? 'disabled style="background:#857A6F"' : ''}>${this.ocupado ? 'Comprobando…' : 'Comprobar respuesta'}</button>` : '';
     const sub = t.es_simulacro ? (t.numero_reserva ? `${num(t.numero_ordinarias)} preguntas y ${num(t.numero_reserva)} de reserva` : plural(ps.length, 'pregunta', 'preguntas')) : resumenTemas(t);
-    const mapa = `<div class="tiles">${ps.map((x, k) => `<button class="tile ${x.respuesta != null ? 'hecha' : ''} ${x.revision ? 'rev' : ''}" data-ir="${k}" ${k === this.i ? 'aria-current="true"' : ''} aria-label="Pregunta ${k + 1}, ${x.respuesta != null ? 'respondida' : 'en blanco'}${x.revision ? ', marcada para revisar' : ''}${x.es_reserva ? ', de reserva' : ''}">${k + 1}</button>`).join('')}</div>
-      <div class="leyenda"><span><i class="sw" style="background:#1F2328"></i>Respondida</span><span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>En blanco</span><span><i class="sw" style="background:#F0A9AB;border:1px solid #7E3236;border-radius:50%"></i>Para revisar</span></div>`;
+    const mapa = `<div class="tiles">${ps.map((x, k) => `<button class="tile ${como(x)} ${x.revision ? 'rev' : ''}" data-ir="${k}" ${k === this.i ? 'aria-current="true"' : ''} aria-label="Pregunta ${k + 1}, ${dice(x)}${x.revision ? ', marcada para revisar' : ''}${x.es_reserva ? ', de reserva' : ''}">${k + 1}</button>`).join('')}</div>
+      <div class="leyenda"><span><i class="sw" style="background:#1F2328"></i>Respondida</span>${momento ? '<span><i class="sw" style="background:#5B8FC0"></i>Acierto</span><span><i class="sw" style="background:#A8454A"></i>Fallo</span>' : ''}<span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>En blanco</span><span><i class="sw" style="background:#F0A9AB;border:1px solid #7E3236;border-radius:50%"></i>Para revisar</span></div>`;
     const entrega = this.confirmando ? `<div class="form" role="group" aria-label="Entregar el test">
         <h2 class="serif" id="t-entrega" style="font-size:20px">¿Entregas ya?</h2>
         <p class="peq">${blancos ? `Dejas ${plural(blancos, 'pregunta', 'preguntas')} en blanco. No restan.` : 'Has respondido todas las preguntas.'}${marcadas ? ` Tienes ${plural(marcadas, 'marcada', 'marcadas')} para revisar.` : ''} Después no podrás cambiar nada.</p>
@@ -917,11 +992,13 @@ class PantallasIE extends HTMLElement {
         <section class="panel ancha" aria-label="Pregunta ${this.i + 1}">
           ${p.es_reserva ? '<span class="et" style="align-self:flex-start">Pregunta de reserva</span>' : ''}
           <div class="enun" id="enun">${esc(p.enunciado)}</div>
-          <div class="ops" role="radiogroup" aria-labelledby="enun">${LETRAS.map((l) => { const s = p.respuesta === l; return `<button class="op" role="radio" aria-checked="${s}" data-op="${l}" ${this.vencido || this.ocupado ? 'disabled' : ''}><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}</span></button>`; }).join('')}</div>
-          <div class="acc"><button class="chip${p.revision ? ' marcada' : ''}" data-acc="marcar">${p.revision ? 'Desmarcar para revisar' : 'Marcar para revisar'}</button><button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button></div>
+          ${p.corregida ? `<div class="ops">${this.htmlOpciones(p)}</div><div id="solucion" role="status"><p class="et ${p.es_correcta ? 'bien' : 'mal'}" style="display:inline-block;margin-bottom:12px">${p.es_correcta ? 'Acertada' : 'Fallada'}</p>${this.htmlPorque(p)}</div>` : `<div class="ops" role="radiogroup" aria-labelledby="enun">${LETRAS.map((l) => { const s = p.respuesta === l; return `<button class="op" role="radio" aria-checked="${s}" data-op="${l}" ${this.vencido || this.ocupado ? 'disabled' : ''}><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}</span></button>`; }).join('')}</div>`}
+          ${comprobar ? `<div class="acc">${comprobar}</div>` : ''}
+          <div class="acc"><button class="chip${p.revision ? ' marcada' : ''}" data-acc="marcar">${p.revision ? 'Desmarcar para revisar' : 'Marcar para revisar'}</button>${p.corregida ? '' : `<button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button>`}</div>
           <div class="pie-test"><button class="b-sec" data-acc="ant" ${this.i === 0 ? 'disabled' : ''}>Anterior</button>
             ${ultima ? '<button class="b-prim" data-acc="pedir-entrega">Terminar</button>' : '<button class="b-prim" data-acc="sig">Siguiente</button>'}</div>
           <div class="guard" id="guard" role="status">${this.htmlGuardado()}</div>
+          <p class="teclas">Con el teclado: A, B, C y D responden;${momento ? ' Intro comprueba la respuesta;' : ''} ← y → cambian de pregunta.</p>
         </section>
         <aside class="lado">
           ${this.htmlReloj()}
@@ -946,15 +1023,24 @@ class PantallasIE extends HTMLElement {
     const pasa = (p) => this.filtro === 'todas' || (this.filtro === 'marcadas' ? p.revision : resultado(p) === this.filtro);
     const visibles = ps.map((p, k) => [p, k]).filter(([p]) => pasa(p));
     const filtros = [['todas', 'Todas'], ['mal', 'Fallos'], ['blanco', 'En blanco'], ['bien', 'Aciertos'], ['marcadas', 'Marcadas']];
+    const x = this.datos.extras || {};
+    const fallos = Number(x.fallos) || 0;
+    const que = sim ? 'simulacro' : 'test';
+    const repasar = !fallos ? '' : x.en_curso ? '' : `<button class="b-prim" data-acc="repasar-fallos" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : fallos === 1 ? 'Repasar el fallo de este ' + que : `Repasar los ${num(fallos)} fallos de este ${que}`}</button>`;
+    const nuevo = `<button class="${repasar ? 'b-sec' : 'b-prim'}" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button>`;
     const notas = [];
     if (t.motivo_finalizacion && /vencimiento|tiempo/i.test(t.motivo_finalizacion)) notas.push('Se acabó el tiempo y se entregó solo.');
     if (t.numero_anuladas) notas.push(`${plural(t.numero_anuladas, 'pregunta anulada', 'preguntas anuladas')}; ${plural(t.numero_reservas_utilizadas || 0, 'reserva utilizada', 'reservas utilizadas')} en su lugar.`);
     const cfg = t.configuracion || {};
     const maxima = sim ? cfg.puntuacion_maxima || 20 : 10;
     if (sim && cfg.umbral_referencia != null && nota != null) notas.push(`Umbral de referencia: ${num(cfg.umbral_referencia, 2)}. ${Number(nota) >= Number(cfg.umbral_referencia) ? 'Lo has alcanzado.' : 'No lo has alcanzado.'}`);
+    if (x.grupo && x.grupo.media != null) {
+      const dif = Math.round((Number(nota) - Number(x.grupo.media)) * 100) / 100;
+      notas.push(`Media de los otros ${num(x.grupo.opositores)} opositores que lo han hecho: ${num(x.grupo.media, 2)}. ${dif === 0 ? 'Estás justo en la media.' : `Estás ${num(Math.abs(dif), 2)} ${Math.abs(dif) === 1 ? 'punto' : 'puntos'} por ${dif > 0 ? 'encima' : 'debajo'}.`}`);
+    } else if (x.grupo && x.grupo.faltan) notas.push('Cuando lo hayan hecho al menos otros cinco opositores, aquí verás su nota media.');
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))} terminado</span><h1 class="serif">Tu resultado</h1><p class="muted">${esc([resumenTemas(t), fecha(t.fecha_fin)].filter(Boolean).join(' · '))}</p></div>
-        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}${cfg.modalidad === 'errores' ? '<button class="b-sec" data-acc="errores">Ver mis errores</button>' : ''}<button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
-      ${this.htmlError()}
+        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}${cfg.modalidad === 'errores' ? '<button class="b-sec" data-acc="errores">Ver mis errores</button>' : ''}${nuevo}${repasar}</div></div>
+      ${fallos && x.en_curso ? `<p class="muted peq">Para repasar los fallos de este ${que}, termina antes el que tienes a medias.</p>` : ''}${this.avisando ? '' : this.htmlError()}
       <div class="main">
         <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${num(maxima)}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
         <div class="panel" style="flex:2 1 420px"><div class="kpis">
@@ -969,7 +1055,7 @@ class PantallasIE extends HTMLElement {
       </div>
       <div class="cab"><h2 class="serif">Revisa tus respuestas</h2><div class="chips" role="group" aria-label="Qué preguntas ver">${filtros.filter(([id]) => id === 'todas' || cuenta[id]).map(([id, n]) => `<button class="chip" data-filtro="${id}" aria-pressed="${this.filtro === id}">${n} (${cuenta[id]})</button>`).join('')}</div></div>
       ${visibles.map(([p, k]) => this.htmlRevision(p, k)).join('')}
-      <div class="acc"><button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div>`;
+      <div class="acc">${nuevo}${repasar}</div>`;
   }
 
   textoReserva(p) {
@@ -978,16 +1064,26 @@ class PantallasIE extends HTMLElement {
     return o ? ' · reserva, sustituye a la ' + o.orden : ' · reserva';
   }
 
-  htmlRevision(p, k) {
-    const r = resultado(p);
-    const id = String(p.id);
-    const ops = LETRAS.map((l) => {
+  // Las cuatro opciones ya corregidas: cuál era y cuál elegiste.
+  htmlOpciones(p) {
+    return LETRAS.map((l) => {
       const ok = !p.anulada && p.correcta === l, tuya = p.respuesta === l;
       const nota = ok && tuya ? '✓ Tu respuesta, correcta' : ok ? '✓ Correcta' : tuya ? '✕ Tu respuesta' : '';
       return `<div class="op ${ok ? 'bien' : tuya ? 'mal' : ''}"><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}${nota ? `<em>${nota}</em>` : ''}</span></div>`;
     }).join('');
+  }
+
+  htmlPorque(p) {
+    if (!p.justificacion || !String(p.justificacion).trim()) return '';
+    return `<div class="porque"><b>Por qué</b>${explicacion(p)}${p.fuente ? `<span class="peq muted" style="display:block;margin-top:10px">${esc(p.fuente)}</span>` : ''}</div>`;
+  }
+
+  htmlRevision(p, k) {
+    const r = resultado(p);
+    const id = String(p.id);
+    const dificultad = ((this.datos.extras || {}).dificultad || {})[id];
     let aviso;
-    if (this.enviadas.has(id)) aviso = '<div class="aviso ok" role="status">Gracias. Hemos recibido tu aviso y lo revisará un preparador.</div>';
+    if (this.enviadas.has(id)) aviso = '<div class="aviso ok" role="status">Gracias. Un preparador lo revisará y te contestará en un plazo de 3 días laborables. Verás la respuesta en «Mi progreso».</div>';
     else if (this.avisando === id) {
       const b = this.borrador;
       aviso = `<div class="form"><label>¿Qué le pasa a esta pregunta?<select data-campo="motivo">${MOTIVOS.map(([v, n]) => `<option value="${v}" ${b.motivo === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -996,10 +1092,11 @@ class PantallasIE extends HTMLElement {
         <div class="acc"><button class="b-prim" data-acc="enviar-inc" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Enviando…' : 'Enviar aviso'}</button><button class="b-sec" data-acc="cerrar-inc">Cancelar</button></div></div>`;
     } else aviso = `<button class="link" style="align-self:flex-start" data-avisar="${esc(id)}" aria-label="Avisar de un error en la pregunta ${k + 1}">Avisar de un error</button>`;
     return `<article class="panel" id="p-${k}" tabindex="-1"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b class="muted">Pregunta ${k + 1}${esc(this.textoReserva(p))}</b><span class="et ${r === 'bien' ? 'bien' : r === 'mal' ? 'mal' : ''}">${ETIQUETA[r]}</span></div>
+      ${dificultad == null ? '' : `<p class="peq muted">La falla el ${num(dificultad)} % de los opositores que la han respondido.</p>`}
       <div class="enun" style="font-size:18px">${esc(p.enunciado)}</div>
       ${p.motivo_anulacion ? `<p class="peq muted">Motivo de la anulación: ${esc(p.motivo_anulacion)}</p>` : ''}
-      <div class="ops">${ops}</div>
-      ${p.justificacion && String(p.justificacion).trim() ? `<div class="porque"><b>Por qué</b>${esc(String(p.justificacion).trim())}${p.fuente ? `<span class="peq muted" style="display:block;margin-top:10px">${esc(p.fuente)}</span>` : ''}</div>` : ''}
+      <div class="ops">${this.htmlOpciones(p)}</div>
+      ${this.htmlPorque(p)}
       ${aviso}</article>`;
   }
 
@@ -1085,16 +1182,16 @@ class PantallasIE extends HTMLElement {
     const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene límite de tiempo, sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
     const tarjetas = (d.simulacros || []).map((s) => {
       const abierto = this.elegido === s.codigo;
-      const bloques = s.distribucion || [];
+      const bloques = s.oficial ? [] : s.distribucion || [];
       const min = s.tiempo_segundos ? duracion(s.tiempo_segundos) : 'Sin límite';
       const crono = s.permite_sin_cronometro && s.tiempo_segundos;
       let pie;
-      if (!s.disponible) pie = '<p class="muted peq">Aún no hay preguntas suficientes en tus temas para este simulacro.</p>';
+      if (!s.disponible) pie = `<p class="muted peq">${s.oficial ? 'Necesitas tener en tu matrícula todos los temas del examen.' : 'Aún no hay preguntas suficientes en tus temas para este simulacro.'}</p>`;
       else if (abierto) pie = `<div class="form">${crono ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="peq" id="l-cr"><b>Tiempo</b></span><div class="seg" role="group" aria-labelledby="l-cr"><button data-crono="1" aria-pressed="${this.cronometro}">Con límite de tiempo</button><button data-crono="0" aria-pressed="${!this.cronometro}">Sin límite</button></div></div>` : ''}
           <p class="peq">${s.tiempo_segundos && (this.cronometro || !crono) ? `Tendrás ${esc(min)}. El tiempo empieza al pulsar y no se detiene aunque salgas.` : 'Sin límite de tiempo: puedes salir y seguir otro día.'}</p>
           <button class="b-prim" data-acc="crear-sim" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : 'Empezar ahora'}</button><button class="b-sec" data-acc="cerrar-sim" ${this.ocupado ? 'disabled' : ''}>Cancelar</button></div>`;
       else pie = `<button class="b-prim" style="align-self:flex-start" data-sim="${esc(s.codigo)}" ${c ? 'disabled' : ''}>Hacer este simulacro</button>`;
-      return `<div class="panel"><h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
+      return `<div class="panel">${s.oficial ? '<span class="et bien" style="align-self:flex-start">Examen oficial</span>' : ''}<h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
         <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd>${bloques.length ? `<dt>Temas</dt><dd>${bloques.length > 1 ? 'Todos los tuyos' : 'Todos los tuyos del bloque ' + esc(bloques[0].bloque)}</dd>` : ''}${bloques.length > 1 ? `<dt>Reparto</dt><dd>${bloques.every((x) => x.preguntas === bloques[0].preguntas) ? num(bloques[0].preguntas) + ' por bloque' : bloques.map((x) => `${num(x.preguntas)} del bloque ${esc(x.bloque)}`).join(' y ')}</dd>` : ''}<dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
     }).join('');
     return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
@@ -1146,6 +1243,8 @@ class PantallasIE extends HTMLElement {
     else if (a === 'pedir-cancelar') { this.cancelando = true; this.confirmando = false; this.repintar('#t-cancela'); }
     else if (a === 'no-cancelar') { this.cancelando = false; this.repintar('[data-acc="pedir-cancelar"]'); }
     else if (a === 'cancelar') this.emitir({ tipo: 'cancelar', testId: t.id });
+    else if (a === 'corregir') this.corregir();
+    else if (a === 'repasar-fallos') this.emitir({ tipo: 'repasar-fallos', testId: t.id, correccion: correccion() });
     else if (a === 'entregar') this.emitir({ tipo: 'entregar', testId: t.id });
     else if (a === 'cerrar-inc') { const id = this.avisando; this.avisando = null; this.repintar(`[data-avisar="${id}"]`); }
     else if (a === 'enviar-inc') {
@@ -1157,7 +1256,7 @@ class PantallasIE extends HTMLElement {
     else if (a === 'repasar') {
       const { tema, temas } = this.datos;
       const pend = temas.filter((x) => !tema || x.tema === tema).reduce((s, x) => s + Number(x.pendientes), 0);
-      this.emitir({ tipo: 'repasar', temas: tema ? [tema] : [], numero: Math.min(REPASO, pend) });
+      this.emitir({ tipo: 'repasar', temas: tema ? [tema] : [], numero: Math.min(REPASO, pend), correccion: correccion() });
     } else if (a === 'crear-sim') this.emitir({ tipo: 'crear-simulacro', codigo: this.elegido, cronometro: this.cronometro });
     else this.emitir({ tipo: a });
   }
@@ -1174,9 +1273,16 @@ class PantallasIE extends HTMLElement {
 
   responder(letra) {
     const p = this.datos.test.preguntas[this.i];
-    if (this.vencido || this.ocupado) return;
+    if (this.vencido || this.ocupado || p.corregida) return;
     p.respuesta = letra;
     this.guardar(p, letra ? `[data-op="${letra}"]` : '[data-op="A"]');
+  }
+
+  corregir() {
+    const t = this.datos.test;
+    const p = t.preguntas[this.i];
+    if ((t.configuracion || {}).correccion !== 'momento' || p.corregida || p.respuesta == null || this.ocupado) return;
+    this.emitir({ tipo: 'corregir', testId: t.id, preguntaId: p.id });
   }
 
   guardar(p, foco) {
@@ -1191,6 +1297,14 @@ class PantallasIE extends HTMLElement {
     if (!this.datos || this.datos.vista !== 'test' || this.confirmando || this.cancelando || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     if (LETRAS.includes(k)) { e.preventDefault(); this.responder(k); }
+    else if (e.key === 'Enter') {
+      // Con el foco en otro botón, Intro lo pulsa como siempre.
+      const a = this.shadowRoot.activeElement;
+      const p = this.datos.test.preguntas[this.i];
+      if ((this.datos.test.configuracion || {}).correccion !== 'momento' || p.corregida || (a && a.tagName === 'BUTTON' && !a.dataset.op)) return;
+      e.preventDefault();
+      this.corregir();
+    }
     else if (e.key === 'ArrowRight') { e.preventDefault(); this.ir(this.i + 1, 'h1'); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); this.ir(this.i - 1, 'h1'); }
   }
@@ -1204,11 +1318,348 @@ class PantallasIE extends HTMLElement {
 if (!customElements.get('demo-pantallas-base')) customElements.define('demo-pantallas-base', PantallasIE);
 })();
 
-})((() => {
-  const m = new Map();
-  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
-})());
+})();
 (() => {
+/***************************************************************
+ * INGENIEROS DEL ESTADO · Enlaces al artículo en el BOE
+ *
+ * Busca la cita del último párrafo de una explicación («Art. 122.1,
+ * Ley 39/2015») y dice qué trozos se enlazan y a dónde. No importa
+ * nada de Wix, así que también se prueba fuera (docs/mejoras-test.md).
+ *
+ * NORMAS: clave → [id del BOE, regla, último artículo, excepciones].
+ * El BOE no numera igual sus anclas en todas las normas; la tabla sale
+ * del índice de su API de datos abiertos (02/01/2027). Reglas:
+ *   a   a24        art  art24       o  aveinticuatro
+ *   s   del 10 en adelante, primera cifra y orden: 10 → a1-2, 11 → a1-3
+ * Excepciones: «38-42=a3-10» (correlativas) y «20bis=a2-3». Vacía:
+ * el artículo no está en el BOE con ancla propia y se enlaza la norma.
+ * Si la norma no está en la tabla, la cita se queda sin enlace.
+ * Normas de la UE: EUR-Lex, con su identificador europeo (ELI).
+ ***************************************************************/
+
+const NORMAS = {
+  'L 1/2000': ['BOE-A-2000-323', 'a', 827, '226=a2-13 7bis=a7-2 11bis=a11bis 11ter=a1-3 11quater=a1-5 15bis=a15bis 15ter=a1-2 15quater=a1-4 43bis=a4-3 49bis=a49bis 129bis=a1-6 137bis=a1-7 141bis=a141bis 189bis=a189bis 192bis=a192bis 194bis=a194bis 213bis=a213bis 245bis=a2-15 268bis=a2-14 283bis=a2-2 438bis=a4-4 439bis=a4-5 447bis=a4-2 454bis=a454bis 655bis=a6-2 778bis=a778bis 778ter=a778ter 778quinquies=a778quinquies 778sexies=a778sexies 781bis=a781bis'],
+  'L 10/2023': ['BOE-A-2023-8456', 's', 17, ''],
+  'L 11/2013': ['BOE-A-2013-8187', 'a', 42, ''],
+  'L 11/2022': ['BOE-A-2022-10757', 's', 114, ''],
+  'L 12/2002': ['BOE-A-2002-9969', 'a', 68, '68=a6-2 20bis=a2-3 20ter=a2-4 23bis=a23bis 23ter=a23ter 23quinquies=a23quinquies 23sexies=a2-2 33bis=a3-4 34bis=a3-2 34ter=a3-3 34quater=a3-5 47bis=a4-2 47ter=a4-3 54bis=a5-2 54ter=a5-3'],
+  'L 14/2013': ['BOE-A-2013-10074', 'a', 76, '71bis=a7-6 74bis=a7-2 74ter=a7-3 74quater=a7-4 74quinquies=a7-5'],
+  'L 15/1980': ['BOE-A-1980-8650', 'a', 15, ''],
+  'L 15/2007': ['BOE-A-2007-12946', 'a', 81, '19=as19a35 71-79=a7-2 80-81=a8-2 39bis=a3-2 45bis=a4-2'],
+  'L 15/2009': ['BOE-A-2009-18004', 'a', 79, '10bis=a1-2'],
+  'L 16/1985': ['BOE-A-1985-12534', 'o', 79, '10=adiez'],
+  'L 16/1987': ['BOE-A-1987-17803', 'a', 188, '150=as150a165 152=a1-2 166=as166a188'],
+  'L 18/1982': ['BOE-A-1982-13818', 'o', 23, '10=adiez'],
+  'L 18/2015': ['BOE-A-2015-7731', 'a', 0, ''],
+  'L 18/2022': ['BOE-A-2022-15818', 's', 17, ''],
+  'L 19/1991': ['BOE-A-1991-14392', 'a', 40, ''],
+  'L 19/2013': ['BOE-A-2013-12887', 'a', 40, '6bis=ab'],
+  'L 2/1997': ['BOE-A-1997-5630', 'a', 4, ''],
+  'L 2/2007': ['BOE-A-2007-5584', 'a', 18, ''],
+  'L 2/2011': ['BOE-A-2011-4117', 'a', 114, ''],
+  'L 2/2014': ['BOE-A-2014-3248', 'a', 60, ''],
+  'L 2/2024': ['BOE-A-2024-15937', 's', 41, ''],
+  'L 20/2007': ['BOE-A-2007-13409', 'a', 39, '11bis=a11bis 31bis=a3-3 32bis=a3-4 38bis=a3-2 38ter=a3-5 38quater=a3-6 38quinquies=a3-7'],
+  'L 20/2013': ['BOE-A-2013-12888', 'a', 28, ''],
+  'L 21/1992': ['BOE-A-1992-17363', 'a', 38, ''],
+  'L 21/2011': ['BOE-A-2011-12909', 'a', 23, '16bis=a1-2'],
+  'L 22/1973': ['BOE-A-1973-1018', 'o', 121, '10=adiez 35= 100='],
+  'L 22/2009': ['BOE-A-2009-20375', 'a', 66, '44bis=a4-2 52bis=a5-2'],
+  'L 22/2015': ['BOE-A-2015-8147', 'a', 89, ''],
+  'L 23/1982': ['BOE-A-1982-15230', 'o', 12, '4=acuao 10=adiez 11=ao 12=ad'],
+  'L 23/2015': ['BOE-A-2015-8168', 'a', 35, ''],
+  'L 24/2013': ['BOE-A-2013-13645', 'a', 80, '4bis=a4-4 12bis=a1-2 12ter=a1-3 45bis=a4-2 49bis=a4-3'],
+  'L 24/2015': ['BOE-A-2015-8328', 'a', 186, ''],
+  'L 25/2014': ['BOE-A-2014-12326', 'a', 53, ''],
+  'L 25/2015': ['BOE-A-2015-8469', 'a', 10, ''],
+  'L 27/1999': ['BOE-A-1999-15681', 'a', 120, '3bis=a3-2 3ter=a3-3 12bis=a1-2 16bis=a1-3 24bis=a2-2 44bis=a4-2 83bis=a8-2'],
+  'L 27/2013': ['BOE-A-2013-13756', 'o', 2, ''],
+  'L 27/2014': ['BOE-A-2014-12328', 'a', 132, '15bis=a1-2 30bis=a3-3 38bis=a3-2 38ter=a3-4'],
+  'L 27/2022': ['BOE-A-2022-21677', 's', 32, ''],
+  'L 28/1990': ['BOE-A-1990-31117', 's', 67, '62-67=a6-7 27bis=a2-23 27ter=a2-24 30bis=a3-14 31bis=a3-16 31ter=a3-17 31quinquies=a3-27 35bis=a3-28 40bis=a4-23 40ter=a4-24 40quater=a4-25 46bis=a4-26'],
+  'L 28/2022': ['BOE-A-2022-21739', 's', 26, ''],
+  'L 29/1998': ['BOE-A-1998-16718', 'a', 139, '87bis=a87bis 87ter=a8-2 102bis=a102bis 122bis=a122bis 122ter=a1-2 122quater=a1-3 127bis=a127bis 127ter=a127ter 127quinquies=a127quinquies'],
+  'L 29/2005': ['BOE-A-2005-21524', 'a', 15, ''],
+  'L 3/1976': ['BOE-A-1976-5479', 'o', 9, '4=acuao'],
+  'L 3/2013': ['BOE-A-2013-5940', 'a', 39, '9bis=a9-2'],
+  'L 3/2015': ['BOE-A-2015-3444', 'a', 28, ''],
+  'L 30/2003': ['BOE-A-2003-18920', 'a', 2, '1=ap 2=as'],
+  'L 31/1995': ['BOE-A-1995-24292', 'a', 54, '32bis=a32bis'],
+  'L 33/2003': ['BOE-A-2003-20254', 'a', 197, '20bis=a20bis 20ter=a20ter 190bis=a190bis'],
+  'L 34/1988': ['BOE-A-1988-26156', 'a', 33, '6bis=a6bis'],
+  'L 34/2002': ['BOE-A-2002-13758', 'a', 45, '12bis=a12bis 12ter=a1-2 35bis=a3-3 36bis=a3-2 39bis=a39bis 39ter=a3-4'],
+  'L 35/2006': ['BOE-A-2006-20764', 'a', 108, '61bis=a61bis 80bis=a80bis 81bis=a81bis 95bis=a95bis 95ter=a9-2'],
+  'L 36/2011': ['BOE-A-2011-15936', 'a', 305, '86bis=a8-2 138bis=a1-2 225bis=a2-2 247bis=a2-3 247ter=a2-4'],
+  'L 37/1992': ['BOE-A-1992-28740', 'a', 171, '8bis=a8-2 9bis=a9-2 20bis=a2-2 117bis=a117bis 119bis=a119bis 134bis=a134bis 140bis=a140bis 140ter=a140ter 140sexies=a140sexies 163bis=as163bisa163quater 163ter=a163ter 163quinquies=a163quinquies 163sexies=a163sexies 166bis=a1-6 166ter=a1-8 166quater=a1-9 166quinquies=a1-10 167bis=a167bis 167ter=a1-7'],
+  'L 37/2007': ['BOE-A-2007-19814', 'a', 11, '3bis=a3-2 3ter=a3-3 10bis=a1-2'],
+  'L 38/1992': ['BOE-A-1992-28741', 'a', 104, '50bis=a50bis 50ter=a50ter 52bis=a52bis 52ter=a52ter 64bis=a64bis 64ter=a64ter 64quinquies=a6-2 64sexies=a6-3 70bis=a70bis'],
+  'L 38/1999': ['BOE-A-1999-21567', 'a', 20, ''],
+  'L 38/2003': ['BOE-A-2003-20977', 'a', 69, ''],
+  'L 39/2006': ['BOE-A-2006-21990', 'a', 47, '4bis=a4-2 19bis=a1-2 21bis=a2-2 23bis=a2-3 24bis=a2-4 25bis=a25bis 32bis=a3-2 35bis=a3-3'],
+  'L 39/2015': ['BOE-A-2015-10565', 'a', 133, ''],
+  'L 4/2023': ['BOE-A-2023-5366', 's', 82, ''],
+  'L 40/2015': ['BOE-A-2015-10566', 'a', 158, '46bis=a4-2 55bis=a5-2 84bis=a8-2 108bis=a1-2 108ter=a1-3 108quater=a1-4 108quinquies=a1-5 108sexies=a1-6'],
+  'L 43/2003': ['BOE-A-2003-21339', 'a', 80, '12bis=a12bis 18bis=a18bis 24bis=a24bis 24ter=a24ter 27bis=a27bis 35bis=a35bis 48bis=a4-2 50bis=a5-2 54bis=a54bis'],
+  'L 43/2015': ['BOE-A-2015-10922', 'a', 9, ''],
+  'L 44/2015': ['BOE-A-2015-11071', 'a', 20, ''],
+  'L 45/2015': ['BOE-A-2015-11072', 'a', 24, ''],
+  'L 47/2003': ['BOE-A-2003-21614', 'a', 182, '47bis=a47bis 116bis=a116bis 139bis=a139bis 150bis=a150bis'],
+  'L 48/1960': ['BOE-A-1960-10905', 'o', 159, '100='],
+  'L 5/2015': ['BOE-A-2015-4607', 'a', 94, ''],
+  'L 50/1981': ['BOE-A-1982-837', 'o', 72, '4=acuao 10=adiez'],
+  'L 50/1997': ['BOE-A-1997-25336', 'a', 29, ''],
+  'L 50/2002': ['BOE-A-2002-25180', 'a', 46, '32bis=a3-2'],
+  'L 53/1984': ['BOE-A-1985-151', 'o', 20, '10=adiez'],
+  'L 57/2003': ['BOE-A-2003-23103', 'o', 3, ''],
+  'L 58/2003': ['BOE-A-2003-23186', 'a', 271, '29bis=a29bis 66bis=a66bis 80bis=a80bis 95bis=a95bis 177bis=a177bis 177ter=a177ter 177quinquies=a177quinquies 177sexies=a177sexies 201bis=a2-2 206bis=a206bis 241bis=a241bis 241ter=a241ter'],
+  'L 7/1985': ['BOE-A-1985-5392', 'a', 141, '24bis=a24bis 32bis=a32bis 57bis=a57bis 70bis=a70bis 70ter=a70ter 70quater=a7-2 75bis=a75bis 75ter=a75ter 84bis=a84bis 84ter=a84ter 85bis=a85bis. 85ter=a85ter. 92bis=a92bis 103bis=a103bis 104bis=a104bis 116bis=a116bis 116ter=a116ter 120bis=a120bis'],
+  'L 7/1991': ['BOE-A-1991-7354', 'a', 12, ''],
+  'L 7/2020': ['BOE-A-2020-14205', 's', 26, ''],
+  'L 7/2022': ['BOE-A-2022-5809', 's', 118, ''],
+  'L 8/1989': ['BOE-A-1989-8508', 'a', 27, ''],
+  'L 8/1994': ['BOE-A-1994-11418', 's', 10, '8=a8-2 9=a9-2'],
+  'L 9/2017': ['BOE-A-2017-12902', 's', 347, ''],
+  'L 20/2015': ['BOE-A-2015-7897', 'a', 213, '66bis=a6-2 79bis=a7-2 79ter=a7-3 117bis=ab'],
+  'L 21/2013': ['BOE-A-2013-12913', 'a', 64, ''],
+  'L 7/2021': ['BOE-A-2021-8447', 's', 40, '15bis=a1-12'],
+  'L 30/1992': ['BOE-A-1992-26318', 'a', 146, '39bis=a39bis 71bis=a71bis'],
+  'L 14/2011': ['BOE-A-2011-9617', 'a', 47, '4bis=a4-2 4ter=a4-3 11bis=a1-2 22bis=a2-3 23bis=a2-2 32bis=a3-2 35bis=a3-3 36bis=a3-4 36ter=a3-5 36quater=a3-6 36quinquies=a3-7 36sexies=a3-8'],
+  'L 17/2022': ['BOE-A-2022-14581', 'a', 0, ''],
+  'LO 1/1996': ['BOE-A-1996-1069', 'a', 35, '9bis=a9bis 9ter=a9ter 9quinquies=a9quinquies 14bis=a1-2 17bis=a1-3 19bis=a19bis 20bis=a20bis 20ter=a2-2 20quater=a2-3 20quinquies=a2-4 21bis=a21bis 21ter=a2-5 22bis=a22bis 22ter=a22ter 22quinquies=a22quinquies'],
+  'LO 1/2004': ['BOE-A-2004-21760', 'a', 72, '19bis=a1-2 28bis=a2-2 28ter=a2-3'],
+  'LO 13/1982': ['BOE-A-1982-20824', 'o', 71, '10=adiez'],
+  'LO 2/1979': ['BOE-A-1979-23709', 'o', 102, '10=adiez 100='],
+  'LO 2/1980': ['BOE-A-1980-1564', 'o', 19, '10=adiez'],
+  'LO 2/1982': ['BOE-A-1982-11584', 'o', 49, '10=adiez'],
+  'LO 2/2012': ['BOE-A-2012-5730', 'a', 32, ''],
+  'LO 2/2023': ['BOE-A-2023-7500', 's', 100, ''],
+  'LO 2/2024': ['BOE-A-2024-15936', 'a', 12, '1=ap 2=as 3=at 4=ac 5=aq 6-7=as-2 8=ao 9=an 10=ad 11= 12=ad-2'],
+  'LO 3/1980': ['BOE-A-1980-8648', 'o', 27, '10=adiez'],
+  'LO 3/1981': ['BOE-A-1981-10325', 'o', 37, '4=acuao 10=adiez'],
+  'LO 3/2007': ['BOE-A-2007-6115', 'a', 78, ''],
+  'LO 3/2018': ['BOE-A-2018-16673', 's', 97, '53bis=a5-12'],
+  'LO 4/2023': ['BOE-A-2023-10213', 'a', 0, ''],
+  'LO 5/1985': ['BOE-A-1985-11672', 'o', 199, '10=adiez 100='],
+  'LO 6/1985': ['BOE-A-1985-12666', 'o', 199, '10=adiez'],
+  'LO 6/2013': ['BOE-A-2013-11935', 'a', 27, ''],
+  'LO 8/1980': ['BOE-A-1980-21166', 'o', 10, ''],
+  'LO 8/2021': ['BOE-A-2021-9347', 's', 60, ''],
+  'LO 9/1992': ['BOE-A-1992-28426', 's', 22, ''],
+  'RD 1066/2007': ['BOE-A-2007-14483', 'a', 50, ''],
+  'RD 1098/2001': ['BOE-A-2001-19995', 'a', 204, ''],
+  'RD 1106/2020': ['BOE-A-2020-16350', 's', 48, ''],
+  'RD 1118/2024': ['BOE-A-2024-22929', 's', 37, '18bis=a1-12'],
+  'RD 1125/2024': ['BOE-A-2024-22935', 's', 14, ''],
+  'RD 1217/2024': ['BOE-A-2024-25205', 's', 125, ''],
+  'RD 1330/1997': ['BOE-A-1997-18548', 'a', 16, ''],
+  'RD 1372/1986': ['BOE-A-1986-17958', 'art', 135, '1=a1'],
+  'RD 1465/1999': ['BOE-A-1999-19277', 'a', 11, ''],
+  'RD 1483/2012': ['BOE-A-2012-13419', 's', 53, '10-48=a10 49=a4-2'],
+  'RD 1495/2011': ['BOE-A-2011-17560', 'a', 11, ''],
+  'RD 1514/2007': ['BOE-A-2007-19884', 'a', 2, ''],
+  'RD 1515/2007': ['BOE-A-2007-19966', 'a', 5, ''],
+  'RD 1567/1985': ['BOE-A-1985-18958', 'a', 3, ''],
+  'RD 1855/2009': ['BOE-A-2009-20890', 'a', 19, ''],
+  'RD 1955/2000': ['BOE-A-2000-24019', 'a', 204, '176=as176a180 190=as190a193 194=as194a199 200=as200a204 59bis=a59bis 66bis=a66bis 84bis=a8-2 110bis=a110bis 110ter=a110ter 121bis=a121bis 132bis=a1-2 132ter=a1-3 132quater=a1-4'],
+  'RD 2099/1983': ['BOE-A-1983-21534', 'art', 21, ''],
+  'RD 210/2024': ['BOE-A-2024-3796', 's', 14, ''],
+  'RD 221/2008': ['BOE-A-2008-3868', 's', 14, ''],
+  'RD 253/2024': ['BOE-A-2024-4865', 's', 17, ''],
+  'RD 260/1986': ['BOE-A-1986-3946', 'art', 5, ''],
+  'RD 311/2022': ['BOE-A-2022-7191', 's', 41, ''],
+  'RD 33/1986': ['BOE-A-1986-1216', 'a', 51, ''],
+  'RD 4/2010': ['BOE-A-2010-1331', 'a', 29, ''],
+  'RD 409/2024': ['BOE-A-2024-8193', 's', 10, ''],
+  'RD 413/2014': ['BOE-A-2014-6123', 'a', 53, '26bis=a2-3 29bis=a2-2 33bis=a3-2 33ter=a3-3 33quater=a3-4'],
+  'RD 43/2021': ['BOE-A-2021-1192', 's', 15, ''],
+  'RD 503/2024': ['BOE-A-2024-10239', 's', 18, ''],
+  'RD 524/2023': ['BOE-A-2023-14679', 's', 24, ''],
+  'RD 56/2016': ['BOE-A-2016-1460', 's', 14, ''],
+  'RD 634/2026': ['BOE-A-2026-16550', 's', 27, ''],
+  'RD 67/2010': ['BOE-A-2010-2161', 's', 11, ''],
+  'RD 799/2005': ['BOE-A-2005-12178', 's', 15, ''],
+  'RD 887/2006': ['BOE-A-2006-13371', 'a', 103, '35=a3-2 22bis=a2-2'],
+  'RD 931/2017': ['BOE-A-2017-13065', 'a', 3, ''],
+  'RD 951/2005': ['BOE-A-2005-14836', 'a', 31, ''],
+  'RD 97/2014': ['BOE-A-2014-2110', 'a', 49, ''],
+  'RD 364/1995': ['BOE-A-1995-8729', 'a', 80, '66bis=a66bis 66ter=a66ter'],
+  'RDL 12/2018': ['BOE-A-2018-12257', 's', 42, ''],
+  'RDL 13/2010': ['BOE-A-2010-18651', 'a', 20, ''],
+  'RDL 13/2022': ['BOE-A-2022-12482', 'a', 6, '1=ap 2=as 3=at 4=ac 5=aq 6=as-2'],
+  'RDL 21/2012': ['BOE-A-2012-9365', 'a', 16, ''],
+  'RDL 36/1978': ['BOE-A-1978-28739', 'o', 5, ''],
+  'RDL 4/2012': ['BOE-A-2012-2722', 'a', 12, ''],
+  'RDL 5/2023': ['BOE-A-2023-15135', 's', 226, ''],
+  'RDL 6/2019': ['BOE-A-2019-3244', 'a', 7, ''],
+  'RDL 6/2023': ['BOE-A-2023-25758', 's', 129, ''],
+  'RDLeg 1/1993': ['BOE-A-1993-25359', 'a', 58, '57bis=a57bis'],
+  'RDLeg 1/2001': ['BOE-A-2001-14276', 'a', 135, '16bis=a16bis 36bis=a36bis 36ter=a36ter 40bis=a40bis 77bis=a7-2 92bis=a92bis 92ter=a92ter 99bis=a99bis 108bis=a108bis 109bis=a1-2 109ter=a1-3 109quater=a1-4 109quinquies=a1-5 111bis=a111bis 112bis=a112bis 121bis=a121bis 123bis=a123bis'],
+  'RDLeg 1/2007': ['BOE-A-2007-20555', 'a', 170, '166-170=a1-2 20bis=a2-2 20ter=a2-3 52bis=a5-2 52ter=a5-3 59bis=a59bis 60bis=a60bis 60ter=a60ter 66bis=a66bis 66ter=a66ter 76bis=a76bis 97bis=a9-2 106bis=a1-15 108bis=a1-16 108ter=a1-17 108quinquies=a1-19 108sexies=a1-20 115bis=a1-7 115ter=a1-8 115quater=a1-9 119bis=a1-10 119ter=a1-11 119quater=a1-12 126bis=a1-13 127bis=a1-14'],
+  'RDLeg 1/2010': ['BOE-A-2010-10544', 'a', 541, '516=a516-2 517=a517-2 518=a518-2 519=a519-2 520=a520-2 521=a521-2 522=a522-2 523=a523-2 524=a524-2 525=a525-2 526=a526-2 527=a527-2 528=a528-2 535=a5-25 538=a538-2 4bis=a4bis 11bis=a11bis 11ter=a11ter 20bis=a2-3 22bis=a2-4 40bis=a4-3 40ter=a4-4 40quater=a4-5 40quinquies=a4-6 182bis=a1-2 197bis=a197bis 212bis=a212bis 231bis=a2-2 241bis=a241bis 249bis=a249bis 348bis=a348bis 424bis=a424bis 424ter=a424ter 497bis=a4-2 511bis=a511bis 520bis=a5-2 520ter=a5-3 521bis=a521bis 522bis=a5-4 524bis=a5-5 524ter=a5-6 527bis=a5-7 527ter=a5-8 527quater=a5-9 527quinquies=a5-10 527sexies=a5-11 529bis=a529bis 529ter=a529ter 529quinquies=a529quinquies 529sexies=a529sexies 535bis=a5-21 535ter=a5-22 535quater=a5-23 535quinquies=a5-24'],
+  'RDLeg 1/2013': ['BOE-A-2013-12632', 'a', 105, '7bis=a7-2 7ter=a7-3 13bis=a1-2 29bis=a2-2'],
+  'RDLeg 1/2020': ['BOE-A-2020-4859', 's', 755, '753-755=a7-68 37bis=a3-112 37ter=a3-113 37quater=a3-114 37quinquies=a3-115 224bis=a2-112 224ter=a2-113 224quater=a2-114 224quinquies=a2-115 224sexies=a2-116 296bis=a2-118 317bis=a3-116 399bis=a3-117 399ter=a3-118 401bis=a4-112 414bis=a4-113 415bis=a4-114 423bis=a4-115 445bis=a4-116 450bis=a4-117 450ter=a4-118 451bis=a4-119 492bis=a4-120 492ter=a4-121 493bis=a4-122 493ter=a4-123 496bis=a4-124 498bis=a4-125 498ter=a4-126 499bis=a4-127 499ter=a4-128 500bis=a5-112 508bis=a5-113 616bis=a6-112 624bis=a6-113 628bis=a6-114 691bis=a6-115 691ter=a6-116 691quater=a6-117 691quinquies=a6-118 692bis=a6-119 694bis=a6-120 694ter=a6-121 697bis=a6-122 697ter=a6-123 697quater=a6-124 697quinquies=a6-125 697sexies=a6-126 698bis=a6-127 698ter=a6-128 698quater=a6-129 698quinquies=a6-130 699bis=a6-131 699ter=a6-132 699quater=a6-133 707bis=a7-65 735bis=a7-66 745bis=a7-67'],
+  'RDLeg 2/2004': ['BOE-A-2004-4214', 'a', 223, '48bis=a48bis 193bis=a193bis'],
+  'RDLeg 2/2011': ['BOE-A-2011-16467', 'a', 322, '142=a142-2 143=a143-2 144=a144-2 145=a145-2 146=a146-2 147=a147-2 148=a148-2 149=a149-2 150=a150-2 151=a151-2 152=a152-2 153=a153-2 154=a154-2 155=a155-2 321-322=a3-2 159bis=a159bis 241bis=a241bis'],
+  'RDLeg 2/2015': ['BOE-A-2015-11430', 'a', 92, '20bis=a2-2 21bis=a2-3 47bis=a4-2 48bis=a4-3'],
+  'RDLeg 4/2000': ['BOE-A-2000-12140', 'a', 37, ''],
+  'RDLeg 5/2015': ['BOE-A-2015-11719', 'a', 100, '47bis=a4-2'],
+  'RDLeg 670/1987': ['BOE-A-1987-12636', 'a', 64, '37bis=a37bis 37ter=a37ter 52bis=a52bis'],
+  'RDLeg 8/2015': ['BOE-A-2015-11724', 'a', 373, '154=a 19bis=a1-4 50bis=a5-2 74bis=a7-2 127bis=a1-5 153bis=a1-2 153ter=a1-3 206bis=a2-4 249bis=a2-3 249ter=a2-2 249quater=a2-5 310bis=a3-2 313bis=a3-3'],
+  'LO 3/1984': ['BOE-A-1984-7249', 'o', 12, '11=aundecimo 12=aduodecimo'],
+  'RDL 17/1977': ['BOE-A-1977-6061', 'o', 45, '1=auno 2=ados 3=atres 4=acuatro 5=acinco 6=aseis 7=asiete 8=aocho 9=anueve 10=adiez 43='],
+  'L 10/2021': ['BOE-A-2021-11472', 's', 22, ''],
+  'RD 203/2021': ['BOE-A-2021-5032', 's', 65, ''],
+  'RDL 36/2020': ['BOE-A-2020-17340', 's', 69, '52bis=a5-12'],
+  'L 2/2023': ['BOE-A-2023-4513', 's', 68, ''],
+  'CE': ['BOE-A-1978-31229', 'a', 169, ''],
+  'CC': ['BOE-A-1889-4763', 'art', 1976, '1=a1 127-130=a127 325-332=a325 1231=art.1231a1253 94bis=a9 172bis=a172bis 172ter=a172ter 173bis=art173bis 176bis=a176bis 237bis=art237bis 239bis=a239bis 299bis=art299bis 333bis=a3-3 914bis=a9-2 958bis=a 1863bis=art.1863bis 1864bis=art.1864bis 1865bis=art.1865bis 1866bis=art.1866bis 1867bis=art.1867bis 1868bis=art.1868bis 1869bis=art.1869bis 1870bis=art.1870bis 1871bis=art.1871bis 1872bis=art.1872bis 1873bis=art.1873bis'],
+  'CCom': ['BOE-A-1885-6627', 'art', 955, '1-4=a1 64-80= 100-105= 151-157=a151 158=art158-159 159-168= 349-379=a349 380-438= 443-543= 573-941=a573 38bis=art38bis 43bis=art43bis'],
+  'LEF': ['BOE-A-1954-15431', 'o', 128, '10=adiez 47= 100='],
+  'RegCongreso': ['BOE-A-1982-5196', 'art', 207, '1=a1 169=art169-2'],
+  'RRM': ['BOE-A-1996-17533', 'a', 428, '61bis=a61bis 94bis=a9-2 131bis=a131bis 160bis=a160bis 224bis=a224bis 226bis=a226bis 269bis=a269bis 308bis=a3-2 308ter=a3-3 308quater=a3-4 308quinquies=a3-5 309bis=a309bis']
+};
+
+const NOMBRES = [
+  [/Constituci[oó]n(?: Española)?/, 'CE'],
+  [/Ley de Expropiación Forzosa(?: de 1954)?/, 'LEF'],
+  [/(?:[Tt]exto refundido de la )?Ley de Sociedades de Capital/, 'RDLeg 1/2010'],
+  [/(?:[Tt]exto refundido de la )?Ley Concursal/, 'RDLeg 1/2020'],
+  [/(?:[Tt]exto refundido de la )?Ley General de la Seguridad Social/, 'RDLeg 8/2015'],
+  [/TREBEP|EBEP|(?:[Tt]exto refundido (?:de la Ley )?del )?Estatuto Básico del Empleado Público/, 'RDLeg 5/2015'],
+  [/(?:[Tt]exto refundido (?:de la Ley )?del )?Estatuto de los Trabajadores/, 'RDLeg 2/2015'],
+  [/Código Civil/, 'CC'],
+  [/Código de Comercio/, 'CCom'],
+  [/Reglamento del Congreso(?: de los Diputados)?/, 'RegCongreso'],
+  [/Reglamento del Registro Mercantil/, 'RRM'],
+  [/Tratado de Funcionamiento de la (?:UE|Unión Europea)|TFUE/, 'TFUE'],
+  [/Tratado de la (?:UE|Unión Europea)|TUE/, 'TUE']
+];
+const RANGOS = [
+  ['Real Decreto Legislativo|RDLeg', 'RDLeg'], ['Real Decreto-ley|RDL', 'RDL'], ['Real Decreto|RD', 'RD'],
+  ['Ley Orgánica|LO', 'LO'], ['Ley', 'L']
+];
+const NORMA = new RegExp(
+  '(?:' + RANGOS.map(([r]) => `(${r})`).join('|') + ') (\\d+/\\d{4})(?!\\d)' +
+  '|(Reglamento|Directiva|Decisión) (?:\\((?:UE|CE|CEE)(?:, Euratom)?\\) )?(n\\.º )?(\\d+)/(\\d+)(?:/(?:UE|CE|CEE))?' +
+  '|' + NOMBRES.map(([r]) => `(${r.source})`).join('|'), 'g');
+const SUFIJO = '(?: (?:bis|ter|quater|quáter|quinquies|sexies|septies|octies|nonies|decies|terdecies)(?!\\w))?';
+
+const UNI = ['', 'primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'septimo', 'octavo', 'noveno', 'decimo'];
+const CARD = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno veintidos veintitres veinticuatro veinticinco veintiseis veintisiete veintiocho veintinueve'.split(' ');
+const DEC = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+function enLetra(n) {
+  if (n < 30) return CARD[n];
+  if (n < 100) return DEC[Math.floor(n / 10)] + (n % 10 ? 'y' + CARD[n % 10] : '');
+  return n === 100 ? 'cien' : 'ciento' + enLetra(n - 100);
+}
+
+const excepciones = {};
+function excepcion(clave, art) {
+  if (!excepciones[clave]) {
+    const m = excepciones[clave] = new Map();
+    NORMAS[clave][3].split(' ').filter(Boolean).forEach((e) => {
+      const [que, id] = e.split('=');
+      const [de, a] = que.split('-');
+      if (!a) { m.set(de, id); return; }
+      const [, base, n] = /^(.*?)(\d*)$/.exec(id);
+      for (let k = Number(de); k <= Number(a); k++) m.set(String(k), id && base + (Number(n) + k - Number(de)));
+    });
+  }
+  return excepciones[clave].get(art);
+}
+
+// Ancla del artículo dentro de la norma, o vacío si no se sabe con seguridad.
+function ancla(clave, art) {
+  const [, regla, ultimo] = NORMAS[clave];
+  const x = excepcion(clave, art);
+  if (x != null) return x;
+  const n = Number(art);
+  if (!Number.isInteger(n) || n < 1 || n > ultimo) return '';
+  if (regla === 'art') return 'art' + n;
+  if (regla === 'o') return 'a' + (n <= 10 ? UNI[n] : enLetra(n));
+  if (regla === 'a' || n < 10) return 'a' + n;
+  // Regla s: orden entre los artículos que empiezan por la misma cifra.
+  const c = String(n)[0];
+  let k = 1;
+  for (let i = Number(c) * 10; i <= n; i++) if (String(i)[0] === c) k++;
+  return 'a' + c + '-' + k;
+}
+
+function direccion(clave, art) {
+  if (clave === 'TFUE' || clave === 'TUE') {
+    const t = clave === 'TFUE' ? 'tfeu_2016' : 'teu_2016';
+    return `https://eur-lex.europa.eu/eli/treaty/${t}/${/^\d+$/.test(art) ? 'art_' + art + '/' : ''}oj/spa`;
+  }
+  if (clave.startsWith('eli/')) return `https://eur-lex.europa.eu/${clave}/oj/spa`;
+  const a = art ? ancla(clave, art) : '';
+  return 'https://www.boe.es/buscar/act.php?id=' + NORMAS[clave][0] + (a ? '#' + a : '');
+}
+
+function claveDe(m) {
+  const r = RANGOS.findIndex((_, i) => m[i + 1]);
+  if (r >= 0) return RANGOS[r][1] + ' ' + m[6];
+  if (m[7]) {
+    // Desde 2015 el año va delante; antes, en los reglamentos iba detrás: 182/2011, 1467/97.
+    const [, , , , , , , tipo, no, x, y] = m;
+    const delante = tipo !== 'Reglamento' || (!no && /^20(1[5-9]|[2-9]\d)$/.test(x));
+    const anyo = delante ? x : y;
+    return `eli/${{ Reglamento: 'reg', Directiva: 'dir', Decisión: 'dec' }[tipo]}/${anyo.length === 2 ? '19' + anyo : anyo}/${delante ? y : x}`;
+  }
+  return NOMBRES[NOMBRES.findIndex((_, i) => m[i + 11])][1];
+}
+
+// Artículos citados: [{ art, ini, fin }]. Con «Art.» en singular solo cuenta el primero.
+function articulos(texto, base) {
+  const m = /\b[Aa]rts?\. /.exec(texto);
+  if (!m || /anexo|protocolo/i.test(texto)) return [];
+  const resto = texto.slice(m.index + m[0].length);
+  const uno = new RegExp('^(\\d+' + SUFIJO + ')(?:\\.(?:\\d+(?:\\.[ªº])?|[a-zñ]{1,2}\\)|[A-Z][a-z]+))*');
+  const lista = [];
+  let i = 0;
+  for (;;) {
+    const a = uno.exec(resto.slice(i));
+    if (!a) break;
+    lista.push({ art: a[1].replace(' ', ''), ini: base + m.index + (lista.length ? m[0].length + i : 0), fin: base + m.index + m[0].length + i + a[0].length });
+    if (!/^arts/i.test(m[0])) break;
+    i += a[0].length;
+    const sep = /^(?:, | y | e | a | al )/.exec(resto.slice(i));
+    if (!sep) break;
+    i += sep[0].length;
+  }
+  return lista;
+}
+
+// Trozos de la explicación que llevan enlace: [[desde, hasta, url], …].
+function enlacesBoe(texto) {
+  const t = String(texto || '').trim();
+  const corte = t.lastIndexOf('\n') + 1;
+  const cita = t.slice(corte);
+  if (cita.length > 260 || !/^(?:Arts?\. \d|Ley |LO |Real Decreto|RD|Constituci|Reglamento|Directiva|Decisión|TREBEP|Estatuto)/.test(cita)) return [];
+  const enlaces = [];
+  let desde = 0;
+  NORMA.lastIndex = 0;
+  for (let m = NORMA.exec(cita); m; m = NORMA.exec(cita)) {
+    const clave = claveDe(m);
+    const tramo = cita.slice(desde, m.index);
+    const entreParentesis = /\($/.test(tramo);
+    const fin = m.index + m[0].length;
+    const conocida = NORMAS[clave] || !/^[A-Z]+[a-z]* \d/.test(clave);
+    if (!entreParentesis && conocida) {
+      const arts = articulos(tramo, desde);
+      const distintos = new Set(arts.map((a) => a.art));
+      if (distintos.size <= 1) {
+        enlaces.push([arts.length ? arts[0].ini : m.index, fin, direccion(clave, arts.length ? arts[0].art : '')]);
+      } else {
+        arts.forEach((a) => enlaces.push([a.ini, a.fin, direccion(clave, a.art)]));
+        enlaces.push([m.index, fin, direccion(clave, '')]);
+      }
+    }
+    desde = fin;
+  }
+  return enlaces.map(([a, b, url]) => [corte + a, corte + b, url]);
+}
+
 /***************************************************************
  * INGENIEROS DEL ESTADO · Controlador de <pantallas-ie>
  *
@@ -1221,10 +1672,19 @@ if (!customElements.get('demo-pantallas-base')) customElements.define('demo-pant
  *      finalizar(id), cancelar(id), incidencia({testId,preguntaId,motivo,comentario}),
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
- *      repasar({temas,numero})
+ *      repasar({temas,numero,correccion}),
+ *      corregir({testId,preguntaId}): corrige una pregunta y la deja fija (opcional),
+ *      extras(id): media del grupo, dificultad y fallos repetibles (opcional),
+ *      repasarFallos({testId,correccion}): test nuevo con los fallos de otro;
+ *        si no devuelve nada, la página ya se ha ido a otro sitio (opcional)
  * nav: salir(), simulacros(), tests(), arriba(),
  *      terminado(id): ese test ya no está a medias (opcional)
  ***************************************************************/
+
+
+
+// Añade a cada explicación los enlaces al artículo citado.
+const conEnlaces = (p) => (p.justificacion ? { ...p, enlaces: enlacesBoe(p.justificacion) } : p);
 
 function crearControlador(el, api, nav) {
   let datos = null;
@@ -1247,12 +1707,26 @@ function crearControlador(el, api, nav) {
       pendientes.clear();
       if (nav.terminado) nav.terminado(t.id);
     }
-    mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
+    const acabado = t.estado === 'finalizado';
+    mostrar({ vista: acabado ? 'resultado' : 'test', test: { ...t, preguntas: (t.preguntas || []).map(conEnlaces) } });
+    if (acabado && api.extras) cargarExtras(t.id);
   };
+  // La nota se ve ya; los datos del grupo llegan después. Si fallan, la pantalla se queda como está.
+  async function cargarExtras(id) {
+    try {
+      const extras = await api.extras(id);
+      if (!extras || !datos || datos.vista !== 'resultado' || datos.test.id !== id) return;
+      datos = { ...datos, extras };
+      el.setAttribute('datos', JSON.stringify(datos));
+    } catch (e) {
+      console.error('[IE TESTS] extras: ' + (e && e.message));
+    }
+  }
 
   // Guarda de una en una y en orden. Si falla, la respuesta queda pendiente para reintentar.
   async function vaciar() {
-    estado('guardando');
+    // Al entregar o cancelar manda el aviso de «procesando»: el botón sigue bloqueado mientras se guarda lo pendiente.
+    if (!ocupado) estado('guardando');
     while (pendientes.size) {
       const [id, r] = pendientes.entries().next().value;
       let res;
@@ -1267,7 +1741,7 @@ function crearControlador(el, api, nav) {
       if (pendientes.get(id) === r) pendientes.delete(id);
       if (res && res.finalizado && res.test) { mostrarTest(res.test); return true; }
     }
-    estado('guardado');
+    if (!ocupado) estado('guardado');
     return true;
   }
   function guardarTodo() {
@@ -1306,6 +1780,17 @@ function crearControlador(el, api, nav) {
       if (datos.vista === 'resultado') return; // el servidor ya lo había cerrado por tiempo
       estado('procesando');
       mostrarTest(await api.finalizar(testId));
+    });
+  }
+
+  // Corrección al momento. La pantalla tiene sus propias respuestas: solo se le manda la pregunta corregida.
+  async function corregir(a) {
+    await hacer('No se ha podido corregir. Tu respuesta sigue aquí: comprueba la conexión e inténtalo otra vez.', async () => {
+      if (!(await asegurarGuardado())) throw new Error('respuestas sin guardar');
+      if (!datos || datos.vista !== 'test') return;
+      const p = await api.corregir({ testId: a.testId, preguntaId: a.preguntaId });
+      if (!p || !p.corregida) throw new Error('corrección no confirmada');
+      estado('corregida:' + JSON.stringify(conEnlaces(p)));
     });
   }
 
@@ -1358,7 +1843,9 @@ function crearControlador(el, api, nav) {
       case 'abrir': return abrir(a.testId);
       case 'progreso': return progreso();
       case 'errores': return errores(a, datos && datos.vista === 'errores' ? 'procesando' : 'cargando');
-      case 'repasar': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => mostrarTest(await api.repasar({ temas: a.temas, numero: a.numero })));
+      case 'repasar': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => mostrarTest(await api.repasar({ temas: a.temas, numero: a.numero, correccion: a.correccion })));
+      case 'corregir': return corregir(a);
+      case 'repasar-fallos': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => { const t = await api.repasarFallos({ testId: a.testId, correccion: a.correccion }); if (t) mostrarTest(t); });
       case 'historial': return hacer('No se ha podido cargar el historial. Inténtalo de nuevo.', async () => mostrar({ ...datos, historial: { ...(await api.historial({ filtro: a.filtro, offset: a.offset })), filtro: a.filtro } }));
       case 'incidencia': return hacer('No se ha podido enviar el aviso. Inténtalo de nuevo.', async () => { await api.incidencia(a); estado('incidencia-ok:' + a.preguntaId); });
       case 'crear-simulacro': return hacer('No se ha podido crear el simulacro. Inténtalo de nuevo.', async () => mostrarTest(await api.crearSimulacro({ codigo: a.codigo, cronometro: a.cronometro })));
@@ -1371,7 +1858,7 @@ function crearControlador(el, api, nav) {
     }
   }
 
-  return { accion, abrir, progreso, errores: () => errores({}, 'cargando'), simulacros, mostrarTest, estado };
+  return { accion, abrir, progreso, errores: () => errores({}, 'cargando'), simulacros, mostrarTest, estado, abierto: () => Boolean(datos) };
 }
 
 // Demo pública de la herramienta de tests: elemento personalizado <demo-tests-ie>.
@@ -3083,7 +3570,7 @@ function crearServidor() {
     temas.push({ codigo: String(c), bloque: b, preguntas: n, r, v: r, a: Math.round(r * (12 + (c * 53 + 17) % 83) / 100) });
   }));
   const tema = (c) => temas.find((t) => t.codigo === c);
-  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false }]));
+  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false, dudosa: false }]));
   const tests = new Map();
   let serie = 0;
   const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
@@ -3103,12 +3590,15 @@ function crearServidor() {
     return t;
   }
 
+  // La cita va al final de la explicación, como en la herramienta: ahí la busca el enlace al BOE.
+  const porque = (q) => [q.j, q.f].filter(Boolean).join('\n\n');
+
   function corregir(t, motivo) {
     t.preguntas.forEach((p) => {
       p.correcta = p._q.c;
       p.es_correcta = p.respuesta == null ? null : p.respuesta === p._q.c;
-      p.justificacion = p._q.j;
-      p.fuente = p._q.f;
+      p.justificacion = porque(p._q);
+      p.fuente = null;
     });
     const cuentan = t.preguntas.filter((p) => p.computable !== false);
     t.aciertos = cuentan.filter((p) => p.es_correcta === true).length;
@@ -3125,8 +3615,9 @@ function crearServidor() {
   // Lleva las respuestas al mapa de dominio y a los errores pendientes.
   function anotar(t, sumar) {
     t.preguntas.forEach((p) => {
-      if (p.es_correcta == null) return;
       const f = ficha.get(p._q.id);
+      f.dudosa = p.respuesta == null || Boolean(p.revision);
+      if (p.es_correcta == null) return;
       const primera = f.ultima == null;
       f.ultima = p.es_correcta;
       f.acertada = f.acertada || p.es_correcta;
@@ -3170,7 +3661,7 @@ function crearServidor() {
     const d = new Date(iso);
     return d.toDateString() === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   };
-  const nombreTipo = (t) => (t.es_simulacro ? 'Simulacro' : { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas' }[t.configuracion.modalidad] || 'Multitema');
+  const nombreTipo = (t) => (t.es_simulacro ? 'Simulacro' : { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', hoy: 'Test de hoy', dudosas: 'Dudosas y en blanco', fallos_test: 'Fallos de un test' }[t.configuracion.modalidad] || 'Multitema');
 
   function publica(t) {
     if (t._fin && t.estado === 'en_curso') {
@@ -3186,13 +3677,31 @@ function crearServidor() {
   // Las que aún no te han salido, primero.
   const sinVer = (v) => [...v.filter((x) => !x.vista), ...v.filter((x) => x.vista)];
 
-  function crear({ modalidad, temas: pedidos, numero, primera }) {
+  // Test de hoy: lo fallado o dudoso, lo acertado que toca repasar y, hasta 20, preguntas nuevas.
+  let hoyHecho = false;
+  function deHoy() {
+    const f = mezcla(ficha.values());
+    const fallos = f.filter((x) => x.ultima === false || x.dudosa).slice(0, 8);
+    const repaso = f.filter((x) => x.ultima && !x.dudosa).slice(0, 6);
+    const nuevas = f.filter((x) => !x.vista).slice(0, 20 - fallos.length - repaso.length);
+    return { fallos, repaso, nuevas };
+  }
+  function hoy() {
+    const { fallos, repaso, nuevas } = deHoy();
+    return { total: fallos.length + repaso.length + nuevas.length, fallos: fallos.length, repaso: repaso.length, nuevas: nuevas.length, hecho: hoyHecho };
+  }
+  const dudosas = (c) => de(c).filter((f) => f.dudosa).length;
+
+  function crear({ modalidad, temas: pedidos, numero, primera, correccion, fichas }) {
     const pide = new Set(pedidos || []);
     const f = mezcla(ficha.values());
     const esta = (x) => !pide.size || pide.has(x.q.tema);
     const cuantas = numero || MAX;
     let fs;
     if (primera) fs = BANCO.slice(0, MAX).map((q) => ficha.get(q.id));
+    else if (fichas) fs = fichas;
+    else if (modalidad === 'hoy') { const h = deHoy(); fs = [...h.fallos, ...h.repaso, ...h.nuevas]; }
+    else if (modalidad === 'dudosas') fs = f.filter((x) => esta(x) && x.dudosa);
     else if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
     else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
     else {
@@ -3210,6 +3719,7 @@ function crearServidor() {
     const repaso = modalidad && modalidad !== 'ordinario';
     const t = nuevo(fs.map((x) => x.q), {});
     if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
+    if (correccion) t.configuracion.correccion = correccion;
     return { test: publica(t), recortado: cuantas > fs.length, otros: fs.some((x) => !esta(x)) };
   }
 
@@ -3217,6 +3727,8 @@ function crearServidor() {
     { codigo: 'COMPLETO', nombre: 'Simulacro completo', descripcion: 'Como el examen: 110 preguntas de los 60 temas, en el orden del programa.', numero_preguntas: 100, preguntas_reserva: 10, tiempo_segundos: 7200 },
     { codigo: 'CORTO', nombre: 'Simulacro corto', descripcion: 'Para ver cómo funciona en unos minutos. Solo está en la versión de prueba.', numero_preguntas: 8, preguntas_reserva: 2, tiempo_segundos: 600 }
   ].map((s) => ({ ...s, puntuacion_maxima: 20, distribucion: [1, 2].map((b) => ({ bloque: String(b), preguntas: s.numero_preguntas / 2 })), disponible: true, permite_sin_cronometro: true }));
+  // Se anuncia, pero no se puede hacer: sus 110 preguntas solo están en la herramienta.
+  const OFICIAL = { ...SIMULACROS[0], codigo: 'OFICIAL', oficial: true, disponible: false, nombre: 'Examen del 9 de mayo de 2026', descripcion: 'El último examen, con las mismas preguntas y en el mismo orden.' };
 
   // La mitad de cada bloque, repartida entre todos los temas que quepan y en el orden del programa.
   function preguntasDe(s) {
@@ -3240,8 +3752,9 @@ function crearServidor() {
       return {
         enCurso: c && { id: c.id, esSimulacro: Boolean(c.es_simulacro), titulo: nombreTipo(c) + ' · ' + c.numero_preguntas + (c.numero_preguntas === 1 ? ' pregunta' : ' preguntas'), respondidas: c.preguntas.filter((p) => p.respuesta != null).length, total: c.numero_preguntas, fechaTexto: 'Hoy' },
         repaso: { errores_pendientes: suma((t) => errores(t.codigo)), nunca_acertadas: suma((t) => nunca(t.codigo)), nuevas: suma((t) => Math.max(0, t.preguntas - t.v)) },
+        hoy: hoy(),
         simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120, reserva: 10, bloques: [{ bloque: '1', preguntas: 50 }, { bloque: '2', preguntas: 50 }] },
-        temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), nuevas: Math.max(0, t.preguntas - t.v) })),
+        temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), dudosas: dudosas(t.codigo), mas_falladas: 0, nuevas: Math.max(0, t.preguntas - t.v) })),
         stats: { nota_media: media(notas()), porcentaje_aciertos: pct(), preguntas_respondidas: suma((t) => t.r), racha: base.racha },
         notas: notas(),
         historial: terminados().slice(0, 4).map((t) => ({ id: t.id, fechaTexto: dia(t.fecha_fin), tipoTexto: nombreTipo(t), temas: t.configuracion.temas, aciertos: t.aciertos, errores: t.errores, blancos: t.sin_responder, notaTexto: t.es_simulacro ? n1(t.nota_simulacro) + ' / 20' : n1(t.nota_sobre_10), esSimulacro: t.es_simulacro }))
@@ -3254,14 +3767,32 @@ function crearServidor() {
         const t = buscar(r.testId);
         const v = publica(t); // cierra el simulacro si se acabó el tiempo
         if (t.estado === 'finalizado') return { ok: false, finalizado: true, test: v };
-        Object.assign(t.preguntas.find((p) => p.id === r.preguntaId), { respuesta: r.respuesta, revision: r.revision });
+        const p = t.preguntas.find((x) => x.id === r.preguntaId);
+        p.revision = r.revision;
+        if (!p.corregida) p.respuesta = r.respuesta; // una vez comprobada, no cambia
         return { ok: true };
       },
       async finalizar(id) {
         await pausa();
         const t = buscar(id);
-        if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); }
+        if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); if (t.configuracion.modalidad === 'hoy') hoyHecho = true; }
         return publica(t);
+      },
+      async corregir({ testId, preguntaId }) {
+        await pausa();
+        const p = buscar(testId).preguntas.find((x) => x.id === preguntaId);
+        Object.assign(p, { corregida: true, correcta: p._q.c, es_correcta: p.respuesta === p._q.c, justificacion: porque(p._q), fuente: null });
+        return { id: p.id, corregida: true, respuesta: p.respuesta, correcta: p.correcta, es_correcta: p.es_correcta, justificacion: p.justificacion, fuente: null };
+      },
+      // Sin otros opositores no hay media del grupo ni porcentajes de fallo: no se inventan.
+      async extras(id) {
+        const c = enCurso();
+        return { grupo: null, dificultad: {}, fallos: buscar(id).preguntas.filter((p) => p.es_correcta === false).length, en_curso: c ? c.id : null };
+      },
+      async repasarFallos({ testId, correccion }) {
+        await pausa();
+        const fichas = buscar(testId).preguntas.filter((p) => p.es_correcta === false).map((p) => ficha.get(p._q.id));
+        return crear({ modalidad: 'fallos_test', numero: fichas.length, fichas, correccion }).test;
       },
       // Como en la herramienta: el test a medias desaparece y no cuenta en nada.
       async cancelar(id) {
@@ -3283,7 +3814,7 @@ function crearServidor() {
           temas: [...new Set(todas.map((f) => f.q.tema))].sort().map((cod) => ({ tema: cod, nombre: 'Bloque ' + cod[0], pendientes: cuenta(cod, true), corregidos: cuenta(cod, false) }))
         };
       },
-      repasar: async ({ temas: ts, numero }) => crear({ modalidad: 'errores', temas: ts, numero }).test,
+      repasar: async ({ temas: ts, numero, correccion }) => crear({ modalidad: 'errores', temas: ts, numero, correccion }).test,
       async incidencia({ testId, preguntaId, motivo, comentario }) {
         await pausa();
         const q = buscar(testId).preguntas.find((p) => p.id === preguntaId)._q;
@@ -3305,7 +3836,7 @@ function crearServidor() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: SIMULACROS
+          simulacros: [...SIMULACROS, OFICIAL]
         };
       },
       async crearSimulacro({ codigo, cronometro }) {
@@ -3327,13 +3858,14 @@ function crearServidor() {
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Versión de prueba: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>').replace('Necesitas tener en tu matrícula todos los temas del examen.', 'Solo para los opositores de la academia.'); }
   // En la demo no hay preparador que reciba avisos.
-  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Hemos recibido tu aviso y lo revisará un preparador.', 'En la versión de prueba los avisos no se envían. En la herramienta, lo revisa un preparador.'); }
+  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Un preparador lo revisará y te contestará en un plazo de 3 días laborables. Verás la respuesta en «Mi progreso».', 'En la versión de prueba los avisos no se envían. En la herramienta, un preparador te contesta en un plazo de 3 días laborables.'); }
 }
 class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
-  htmlMapa(d) { return super.htmlMapa(d).replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
+  // «Las más falladas» sale de las respuestas de todos los opositores, que aquí no hay.
+  htmlMapa(d) { return super.htmlMapa(d).replace(/<button data-modo="mas_falladas"[^]*?<\/button>/, '').replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
   htmlCabecera(d) {
     return super.htmlCabecera(d).replace(/<h1 class="serif">[^<]*<\/h1>/, '<h1 class="serif">Tu panel</h1>')
       .replace('</p>', '</p><p class="muted" style="font-size:14px">El progreso es de un opositor de ejemplo. Cambia con lo que hagas tú.</p>');
@@ -3346,8 +3878,10 @@ if (!customElements.get('panel-opositor-demo')) customElements.define('panel-opo
 const AVISO = 'Versión de prueba con preguntas reales. Tu progreso se borra al cerrar la página.';
 const PASOS = [
   ['medida', 'Tests a tu medida', 'Eliges los temas, cuántas preguntas y de qué tipo.'],
+  ['hoy', 'Tu test de hoy', 'Fallos, repasos y preguntas nuevas, elegidos para ti.'],
   ['nota', 'Nota con los fallos descontados', 'Cada error resta un tercio de acierto.'],
-  ['porque', 'Respuestas explicadas', 'Por qué es la correcta y en qué artículo está.'],
+  ['porque', 'Respuestas explicadas', 'Por qué es la correcta, con enlace al artículo.'],
+  ['momento', 'Corrección al momento', 'Si quieres, compruebas cada pregunta al responderla.'],
   ['errores', 'Repaso de errores', 'La lista de lo que fallas, hasta que lo aciertas.'],
   ['mapa', 'Mapa del temario', 'Los 60 temas: qué dominas y qué no.'],
   ['simulacro', 'Simulacros de 110', 'Con 10 de reserva, con o sin límite de tiempo.']
@@ -3373,7 +3907,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .cab>div:first-child{flex:1 1 480px;display:flex;flex-direction:column;gap:14px}
 .sub{font-size:18px;color:#C9CDD3;max-width:620px}
 .acc{display:flex;gap:12px;flex-wrap:wrap}
-.pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:36px 0 0;padding:0;list-style:none}
+.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:36px 0 0;padding:0;list-style:none}
 .paso{width:100%;height:100%;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:4px;padding:16px 18px;background:#2B3037;color:#FAF8F5;border:1px solid #3A3F46;border-radius:12px;font-weight:400}
 .paso:hover{border-color:#F0A9AB}
 .paso b{display:flex;gap:10px;align-items:baseline;font-weight:600;font-size:17px;line-height:1.3}
@@ -3444,7 +3978,9 @@ class DemoTestsIE extends HTMLElement {
     $('pant').addEventListener('accion', (e) => {
       e.stopPropagation();
       if (e.detail.tipo === 'repasar') $('aviso').textContent = 'Las que aciertes ahora pasarán de «Fallada» a «Acertada» en tu lista de errores.';
-      Promise.resolve(this.ctrl.accion(e)).then(() => this.revisarPaso());
+      if (e.detail.tipo === 'corregir') this.hechos.add('momento').add('porque');
+      const repite = e.detail.tipo === 'repasar-fallos';
+      Promise.resolve(this.ctrl.accion(e)).then(() => { this.revisarPaso(); if (repite) { this.$('aviso').textContent = 'Un test nuevo, solo con lo que has fallado.'; this.subir(this.$('tira')); } });
     });
     $('saltar').addEventListener('click', () => this.cerrarVideo());
     $('otravez').addEventListener('click', () => { this.verVideo(true); this.subir(this); });
@@ -3557,7 +4093,8 @@ class DemoTestsIE extends HTMLElement {
     this.acabado = t.id;
     this.hechos.add('nota').add('porque');
     if (t.es_simulacro) this.hechos.add('simulacro');
-    if (t.configuracion.modalidad === 'errores') this.hechos.add('errores');
+    if (['errores', 'fallos_test'].includes(t.configuracion.modalidad)) this.hechos.add('errores');
+    if (t.configuracion.modalidad === 'hoy') this.hechos.add('hoy');
     this.$('aviso').textContent = 'Al volver al inicio verás tu mapa actualizado y tus errores pendientes.';
     this.subir(this.$('tira'));
   }
@@ -3565,6 +4102,8 @@ class DemoTestsIE extends HTMLElement {
   async paso(id) {
     const panel = this.$('panel').shadowRoot;
     if (id === 'medida') return this.subir(panel.querySelector('.crear'));
+    if (id === 'hoy') return this.subir(panel.querySelector('.hoy'));
+    if (id === 'momento') { panel.querySelector('[data-corr="momento"]').click(); return this.subir(panel.querySelector('.crear')); }
     if (id === 'mapa') { this.hechos.add('mapa'); this.ver('panel', ''); return this.subir(panel.querySelector('.mapa')); }
     if (id === 'simulacro') return this.verSimulacros();
     if (id === 'errores') return this.verErrores();
@@ -3585,3 +4124,7 @@ class DemoTestsIE extends HTMLElement {
 if (!customElements.get('demo-tests-ie')) customElements.define('demo-tests-ie', DemoTestsIE);
 
 })();
+})((() => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+})());

@@ -12,20 +12,23 @@ const con = (codigo, etiqueta, otra) => {
   return codigo.split(`'${etiqueta}'`).join(`'${otra}'`);
 };
 const js = `// GENERADO por wix/demo/construir.mjs. No editar a mano: cambiar los originales y volver a construir.
+// El almacén del navegador se sustituye por uno en memoria: al cerrar la página no queda nada.
+((localStorage) => {
 (() => {
 ${con(leer('public/custom-elements/panel-opositor.js'), 'panel-opositor', 'demo-panel-base')}
 })();
-// El almacén del navegador se sustituye por uno en memoria: al cerrar la página no queda nada.
-((localStorage) => {
+(() => {
 ${con(leer('public/custom-elements/pantallas-ie.js'), 'pantallas-ie', 'demo-pantallas-base')}
+})();
+(() => {
+${leer('public/enlaces-boe.js').replace('export function', 'function')}
+${leer('public/pantallas-controlador.js').replace(/^import .*enlaces-boe.*$/m, '').replace('export function', 'function')}
+${leer('demo/demo.js').replace('/*PREGUNTAS*/[]', () => preguntas).replace('/*VIDEO*/{}', () => JSON.stringify(JSON.parse(leer('demo/video.json'))))}
+})();
 })((() => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
 })());
-(() => {
-${leer('public/pantallas-controlador.js').replace('export function', 'function')}
-${leer('demo/demo.js').replace('/*PREGUNTAS*/[]', () => preguntas).replace('/*VIDEO*/{}', () => JSON.stringify(JSON.parse(leer('demo/video.json'))))}
-})();
 `;
 writeFileSync(new URL('public/custom-elements/demo-tests-ie.js', wix), js);
 writeFileSync(new URL('preview/demo.html', wix), leer('demo/pagina.html').replace('/*DEMO*/', () => js));

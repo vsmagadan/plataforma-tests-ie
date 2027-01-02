@@ -25,6 +25,8 @@ No llama a Wix ni a Supabase y no guarda nada. Atributo opcional `enlace`: desti
 5. Mapa de los 60 temas: parte de un opositor de ejemplo y cambia con cada test.
 6. Simulacros: el completo, de 100 + 10 de reserva y 2 horas, y uno corto de 8 + 2 y 10 minutos. Con o sin límite de tiempo.
 
+7. Mejoras 64 a 72: test de hoy, corrección al momento, repasar los fallos de un test, dudosas y en blanco, y enlaces al BOE. La media del grupo y «Las más falladas» no salen, porque aquí no hay otros opositores. El examen oficial se anuncia, pero no se puede hacer.
+
 ## Antes de publicarla
 
 1. Visto bueno de Víc a las 120 preguntas.

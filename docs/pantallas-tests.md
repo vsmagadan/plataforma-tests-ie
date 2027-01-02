@@ -12,6 +12,8 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 | `wix/pages/simulacros.js` | Código completo de la página Simulacros (`public/pages/zf7k0.js`). |
 | `wix/preview/pantallas-ie.html` | Prototipo con datos inventados. Necesita un servidor: `python3 -m http.server` dentro de `wix/`. |
 
+Las mejoras del 02/01/2027 (test de hoy, corrección al momento, examen oficial, enlaces al BOE…) están en [mejoras-test.md](mejoras-test.md).
+
 ## Montaje en Wix
 
 1. `#boxTests` tiene los estados `inicio` (`#panelOpositor`) y `pantallas` (`#pantallasTest`); `#boxSimulacros`, el estado `pantallas` (`#pantallasSim`). Los dos elementos nuevos usan la etiqueta `pantallas-ie`.
@@ -57,7 +59,7 @@ Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») est�
 2. Vale igual para tests, repasos y simulacros, con límite de tiempo o sin él.
 3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
 4. Si falla la conexión, el test sigue a medias con sus respuestas.
-5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento (`estado="terminado:<id>"`), sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos.
+5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento, sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos. La página cambia `datos` (no `estado`): Wix quita el panel durante el test y solo conserva el último valor de cada atributo.
 
 Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
 

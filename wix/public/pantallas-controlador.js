@@ -10,10 +10,19 @@
  *      finalizar(id), cancelar(id), incidencia({testId,preguntaId,motivo,comentario}),
  *      progreso(), historial({filtro,offset}), simulacros(),
  *      crearSimulacro({codigo,cronometro}), errores({tema,estado,offset}),
- *      repasar({temas,numero})
+ *      repasar({temas,numero,correccion}),
+ *      corregir({testId,preguntaId}): corrige una pregunta y la deja fija (opcional),
+ *      extras(id): media del grupo, dificultad y fallos repetibles (opcional),
+ *      repasarFallos({testId,correccion}): test nuevo con los fallos de otro;
+ *        si no devuelve nada, la página ya se ha ido a otro sitio (opcional)
  * nav: salir(), simulacros(), tests(), arriba(),
  *      terminado(id): ese test ya no está a medias (opcional)
  ***************************************************************/
+
+import { enlacesBoe } from 'public/enlaces-boe.js';
+
+// Añade a cada explicación los enlaces al artículo citado.
+const conEnlaces = (p) => (p.justificacion ? { ...p, enlaces: enlacesBoe(p.justificacion) } : p);
 
 export function crearControlador(el, api, nav) {
   let datos = null;
@@ -36,12 +45,26 @@ export function crearControlador(el, api, nav) {
       pendientes.clear();
       if (nav.terminado) nav.terminado(t.id);
     }
-    mostrar({ vista: t.estado === 'finalizado' ? 'resultado' : 'test', test: t });
+    const acabado = t.estado === 'finalizado';
+    mostrar({ vista: acabado ? 'resultado' : 'test', test: { ...t, preguntas: (t.preguntas || []).map(conEnlaces) } });
+    if (acabado && api.extras) cargarExtras(t.id);
   };
+  // La nota se ve ya; los datos del grupo llegan después. Si fallan, la pantalla se queda como está.
+  async function cargarExtras(id) {
+    try {
+      const extras = await api.extras(id);
+      if (!extras || !datos || datos.vista !== 'resultado' || datos.test.id !== id) return;
+      datos = { ...datos, extras };
+      el.setAttribute('datos', JSON.stringify(datos));
+    } catch (e) {
+      console.error('[IE TESTS] extras: ' + (e && e.message));
+    }
+  }
 
   // Guarda de una en una y en orden. Si falla, la respuesta queda pendiente para reintentar.
   async function vaciar() {
-    estado('guardando');
+    // Al entregar o cancelar manda el aviso de «procesando»: el botón sigue bloqueado mientras se guarda lo pendiente.
+    if (!ocupado) estado('guardando');
     while (pendientes.size) {
       const [id, r] = pendientes.entries().next().value;
       let res;
@@ -56,7 +79,7 @@ export function crearControlador(el, api, nav) {
       if (pendientes.get(id) === r) pendientes.delete(id);
       if (res && res.finalizado && res.test) { mostrarTest(res.test); return true; }
     }
-    estado('guardado');
+    if (!ocupado) estado('guardado');
     return true;
   }
   function guardarTodo() {
@@ -95,6 +118,17 @@ export function crearControlador(el, api, nav) {
       if (datos.vista === 'resultado') return; // el servidor ya lo había cerrado por tiempo
       estado('procesando');
       mostrarTest(await api.finalizar(testId));
+    });
+  }
+
+  // Corrección al momento. La pantalla tiene sus propias respuestas: solo se le manda la pregunta corregida.
+  async function corregir(a) {
+    await hacer('No se ha podido corregir. Tu respuesta sigue aquí: comprueba la conexión e inténtalo otra vez.', async () => {
+      if (!(await asegurarGuardado())) throw new Error('respuestas sin guardar');
+      if (!datos || datos.vista !== 'test') return;
+      const p = await api.corregir({ testId: a.testId, preguntaId: a.preguntaId });
+      if (!p || !p.corregida) throw new Error('corrección no confirmada');
+      estado('corregida:' + JSON.stringify(conEnlaces(p)));
     });
   }
 
@@ -147,7 +181,9 @@ export function crearControlador(el, api, nav) {
       case 'abrir': return abrir(a.testId);
       case 'progreso': return progreso();
       case 'errores': return errores(a, datos && datos.vista === 'errores' ? 'procesando' : 'cargando');
-      case 'repasar': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => mostrarTest(await api.repasar({ temas: a.temas, numero: a.numero })));
+      case 'repasar': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => mostrarTest(await api.repasar({ temas: a.temas, numero: a.numero, correccion: a.correccion })));
+      case 'corregir': return corregir(a);
+      case 'repasar-fallos': return hacer('No se ha podido crear el repaso. Inténtalo de nuevo.', async () => { const t = await api.repasarFallos({ testId: a.testId, correccion: a.correccion }); if (t) mostrarTest(t); });
       case 'historial': return hacer('No se ha podido cargar el historial. Inténtalo de nuevo.', async () => mostrar({ ...datos, historial: { ...(await api.historial({ filtro: a.filtro, offset: a.offset })), filtro: a.filtro } }));
       case 'incidencia': return hacer('No se ha podido enviar el aviso. Inténtalo de nuevo.', async () => { await api.incidencia(a); estado('incidencia-ok:' + a.preguntaId); });
       case 'crear-simulacro': return hacer('No se ha podido crear el simulacro. Inténtalo de nuevo.', async () => mostrarTest(await api.crearSimulacro({ codigo: a.codigo, cronometro: a.cronometro })));
@@ -160,5 +196,5 @@ export function crearControlador(el, api, nav) {
     }
   }
 
-  return { accion, abrir, progreso, errores: () => errores({}, 'cargando'), simulacros, mostrarTest, estado };
+  return { accion, abrir, progreso, errores: () => errores({}, 'cargando'), simulacros, mostrarTest, estado, abierto: () => Boolean(datos) };
 }

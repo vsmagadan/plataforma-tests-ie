@@ -26,7 +26,7 @@ function crearServidor() {
     temas.push({ codigo: String(c), bloque: b, preguntas: n, r, v: r, a: Math.round(r * (12 + (c * 53 + 17) % 83) / 100) });
   }));
   const tema = (c) => temas.find((t) => t.codigo === c);
-  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false }]));
+  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false, dudosa: false }]));
   const tests = new Map();
   let serie = 0;
   const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
@@ -46,12 +46,15 @@ function crearServidor() {
     return t;
   }
 
+  // La cita va al final de la explicación, como en la herramienta: ahí la busca el enlace al BOE.
+  const porque = (q) => [q.j, q.f].filter(Boolean).join('\n\n');
+
   function corregir(t, motivo) {
     t.preguntas.forEach((p) => {
       p.correcta = p._q.c;
       p.es_correcta = p.respuesta == null ? null : p.respuesta === p._q.c;
-      p.justificacion = p._q.j;
-      p.fuente = p._q.f;
+      p.justificacion = porque(p._q);
+      p.fuente = null;
     });
     const cuentan = t.preguntas.filter((p) => p.computable !== false);
     t.aciertos = cuentan.filter((p) => p.es_correcta === true).length;
@@ -68,8 +71,9 @@ function crearServidor() {
   // Lleva las respuestas al mapa de dominio y a los errores pendientes.
   function anotar(t, sumar) {
     t.preguntas.forEach((p) => {
-      if (p.es_correcta == null) return;
       const f = ficha.get(p._q.id);
+      f.dudosa = p.respuesta == null || Boolean(p.revision);
+      if (p.es_correcta == null) return;
       const primera = f.ultima == null;
       f.ultima = p.es_correcta;
       f.acertada = f.acertada || p.es_correcta;
@@ -113,7 +117,7 @@ function crearServidor() {
     const d = new Date(iso);
     return d.toDateString() === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
   };
-  const nombreTipo = (t) => (t.es_simulacro ? 'Simulacro' : { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas' }[t.configuracion.modalidad] || 'Multitema');
+  const nombreTipo = (t) => (t.es_simulacro ? 'Simulacro' : { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', hoy: 'Test de hoy', dudosas: 'Dudosas y en blanco', fallos_test: 'Fallos de un test' }[t.configuracion.modalidad] || 'Multitema');
 
   function publica(t) {
     if (t._fin && t.estado === 'en_curso') {
@@ -129,13 +133,31 @@ function crearServidor() {
   // Las que aún no te han salido, primero.
   const sinVer = (v) => [...v.filter((x) => !x.vista), ...v.filter((x) => x.vista)];
 
-  function crear({ modalidad, temas: pedidos, numero, primera }) {
+  // Test de hoy: lo fallado o dudoso, lo acertado que toca repasar y, hasta 20, preguntas nuevas.
+  let hoyHecho = false;
+  function deHoy() {
+    const f = mezcla(ficha.values());
+    const fallos = f.filter((x) => x.ultima === false || x.dudosa).slice(0, 8);
+    const repaso = f.filter((x) => x.ultima && !x.dudosa).slice(0, 6);
+    const nuevas = f.filter((x) => !x.vista).slice(0, 20 - fallos.length - repaso.length);
+    return { fallos, repaso, nuevas };
+  }
+  function hoy() {
+    const { fallos, repaso, nuevas } = deHoy();
+    return { total: fallos.length + repaso.length + nuevas.length, fallos: fallos.length, repaso: repaso.length, nuevas: nuevas.length, hecho: hoyHecho };
+  }
+  const dudosas = (c) => de(c).filter((f) => f.dudosa).length;
+
+  function crear({ modalidad, temas: pedidos, numero, primera, correccion, fichas }) {
     const pide = new Set(pedidos || []);
     const f = mezcla(ficha.values());
     const esta = (x) => !pide.size || pide.has(x.q.tema);
     const cuantas = numero || MAX;
     let fs;
     if (primera) fs = BANCO.slice(0, MAX).map((q) => ficha.get(q.id));
+    else if (fichas) fs = fichas;
+    else if (modalidad === 'hoy') { const h = deHoy(); fs = [...h.fallos, ...h.repaso, ...h.nuevas]; }
+    else if (modalidad === 'dudosas') fs = f.filter((x) => esta(x) && x.dudosa);
     else if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
     else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
     else {
@@ -153,6 +175,7 @@ function crearServidor() {
     const repaso = modalidad && modalidad !== 'ordinario';
     const t = nuevo(fs.map((x) => x.q), {});
     if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
+    if (correccion) t.configuracion.correccion = correccion;
     return { test: publica(t), recortado: cuantas > fs.length, otros: fs.some((x) => !esta(x)) };
   }
 
@@ -160,6 +183,8 @@ function crearServidor() {
     { codigo: 'COMPLETO', nombre: 'Simulacro completo', descripcion: 'Como el examen: 110 preguntas de los 60 temas, en el orden del programa.', numero_preguntas: 100, preguntas_reserva: 10, tiempo_segundos: 7200 },
     { codigo: 'CORTO', nombre: 'Simulacro corto', descripcion: 'Para ver cómo funciona en unos minutos. Solo está en la versión de prueba.', numero_preguntas: 8, preguntas_reserva: 2, tiempo_segundos: 600 }
   ].map((s) => ({ ...s, puntuacion_maxima: 20, distribucion: [1, 2].map((b) => ({ bloque: String(b), preguntas: s.numero_preguntas / 2 })), disponible: true, permite_sin_cronometro: true }));
+  // Se anuncia, pero no se puede hacer: sus 110 preguntas solo están en la herramienta.
+  const OFICIAL = { ...SIMULACROS[0], codigo: 'OFICIAL', oficial: true, disponible: false, nombre: 'Examen del 9 de mayo de 2026', descripcion: 'El último examen, con las mismas preguntas y en el mismo orden.' };
 
   // La mitad de cada bloque, repartida entre todos los temas que quepan y en el orden del programa.
   function preguntasDe(s) {
@@ -183,8 +208,9 @@ function crearServidor() {
       return {
         enCurso: c && { id: c.id, esSimulacro: Boolean(c.es_simulacro), titulo: nombreTipo(c) + ' · ' + c.numero_preguntas + (c.numero_preguntas === 1 ? ' pregunta' : ' preguntas'), respondidas: c.preguntas.filter((p) => p.respuesta != null).length, total: c.numero_preguntas, fechaTexto: 'Hoy' },
         repaso: { errores_pendientes: suma((t) => errores(t.codigo)), nunca_acertadas: suma((t) => nunca(t.codigo)), nuevas: suma((t) => Math.max(0, t.preguntas - t.v)) },
+        hoy: hoy(),
         simulacro: { nombre: 'Examen completo', preguntas: 110, minutos: 120, reserva: 10, bloques: [{ bloque: '1', preguntas: 50 }, { bloque: '2', preguntas: 50 }] },
-        temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), nuevas: Math.max(0, t.preguntas - t.v) })),
+        temas: temas.map((t) => ({ codigo: t.codigo, nombre: 'Tema ' + t.codigo, bloque: t.bloque, permitido: true, preguntas: t.preguntas, dominio: dominio(t), errores_pendientes: errores(t.codigo), nunca_acertadas: nunca(t.codigo), dudosas: dudosas(t.codigo), mas_falladas: 0, nuevas: Math.max(0, t.preguntas - t.v) })),
         stats: { nota_media: media(notas()), porcentaje_aciertos: pct(), preguntas_respondidas: suma((t) => t.r), racha: base.racha },
         notas: notas(),
         historial: terminados().slice(0, 4).map((t) => ({ id: t.id, fechaTexto: dia(t.fecha_fin), tipoTexto: nombreTipo(t), temas: t.configuracion.temas, aciertos: t.aciertos, errores: t.errores, blancos: t.sin_responder, notaTexto: t.es_simulacro ? n1(t.nota_simulacro) + ' / 20' : n1(t.nota_sobre_10), esSimulacro: t.es_simulacro }))
@@ -197,14 +223,32 @@ function crearServidor() {
         const t = buscar(r.testId);
         const v = publica(t); // cierra el simulacro si se acabó el tiempo
         if (t.estado === 'finalizado') return { ok: false, finalizado: true, test: v };
-        Object.assign(t.preguntas.find((p) => p.id === r.preguntaId), { respuesta: r.respuesta, revision: r.revision });
+        const p = t.preguntas.find((x) => x.id === r.preguntaId);
+        p.revision = r.revision;
+        if (!p.corregida) p.respuesta = r.respuesta; // una vez comprobada, no cambia
         return { ok: true };
       },
       async finalizar(id) {
         await pausa();
         const t = buscar(id);
-        if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); }
+        if (publica(t).estado === 'en_curso') { corregir(t, 'usuario'); anotar(t, true); if (t.configuracion.modalidad === 'hoy') hoyHecho = true; }
         return publica(t);
+      },
+      async corregir({ testId, preguntaId }) {
+        await pausa();
+        const p = buscar(testId).preguntas.find((x) => x.id === preguntaId);
+        Object.assign(p, { corregida: true, correcta: p._q.c, es_correcta: p.respuesta === p._q.c, justificacion: porque(p._q), fuente: null });
+        return { id: p.id, corregida: true, respuesta: p.respuesta, correcta: p.correcta, es_correcta: p.es_correcta, justificacion: p.justificacion, fuente: null };
+      },
+      // Sin otros opositores no hay media del grupo ni porcentajes de fallo: no se inventan.
+      async extras(id) {
+        const c = enCurso();
+        return { grupo: null, dificultad: {}, fallos: buscar(id).preguntas.filter((p) => p.es_correcta === false).length, en_curso: c ? c.id : null };
+      },
+      async repasarFallos({ testId, correccion }) {
+        await pausa();
+        const fichas = buscar(testId).preguntas.filter((p) => p.es_correcta === false).map((p) => ficha.get(p._q.id));
+        return crear({ modalidad: 'fallos_test', numero: fichas.length, fichas, correccion }).test;
       },
       // Como en la herramienta: el test a medias desaparece y no cuenta en nada.
       async cancelar(id) {
@@ -226,7 +270,7 @@ function crearServidor() {
           temas: [...new Set(todas.map((f) => f.q.tema))].sort().map((cod) => ({ tema: cod, nombre: 'Bloque ' + cod[0], pendientes: cuenta(cod, true), corregidos: cuenta(cod, false) }))
         };
       },
-      repasar: async ({ temas: ts, numero }) => crear({ modalidad: 'errores', temas: ts, numero }).test,
+      repasar: async ({ temas: ts, numero, correccion }) => crear({ modalidad: 'errores', temas: ts, numero, correccion }).test,
       async incidencia({ testId, preguntaId, motivo, comentario }) {
         await pausa();
         const q = buscar(testId).preguntas.find((p) => p.id === preguntaId)._q;
@@ -248,7 +292,7 @@ function crearServidor() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: SIMULACROS
+          simulacros: [...SIMULACROS, OFICIAL]
         };
       },
       async crearSimulacro({ codigo, cronometro }) {
@@ -270,13 +314,14 @@ function crearServidor() {
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
   htmlGuardado() { return 'Versión de prueba: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>').replace('Necesitas tener en tu matrícula todos los temas del examen.', 'Solo para los opositores de la academia.'); }
   // En la demo no hay preparador que reciba avisos.
-  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Hemos recibido tu aviso y lo revisará un preparador.', 'En la versión de prueba los avisos no se envían. En la herramienta, lo revisa un preparador.'); }
+  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Un preparador lo revisará y te contestará en un plazo de 3 días laborables. Verás la respuesta en «Mi progreso».', 'En la versión de prueba los avisos no se envían. En la herramienta, un preparador te contesta en un plazo de 3 días laborables.'); }
 }
 class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
-  htmlMapa(d) { return super.htmlMapa(d).replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
+  // «Las más falladas» sale de las respuestas de todos los opositores, que aquí no hay.
+  htmlMapa(d) { return super.htmlMapa(d).replace(/<button data-modo="mas_falladas"[^]*?<\/button>/, '').replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
   htmlCabecera(d) {
     return super.htmlCabecera(d).replace(/<h1 class="serif">[^<]*<\/h1>/, '<h1 class="serif">Tu panel</h1>')
       .replace('</p>', '</p><p class="muted" style="font-size:14px">El progreso es de un opositor de ejemplo. Cambia con lo que hagas tú.</p>');
@@ -289,8 +334,10 @@ if (!customElements.get('panel-opositor-demo')) customElements.define('panel-opo
 const AVISO = 'Versión de prueba con preguntas reales. Tu progreso se borra al cerrar la página.';
 const PASOS = [
   ['medida', 'Tests a tu medida', 'Eliges los temas, cuántas preguntas y de qué tipo.'],
+  ['hoy', 'Tu test de hoy', 'Fallos, repasos y preguntas nuevas, elegidos para ti.'],
   ['nota', 'Nota con los fallos descontados', 'Cada error resta un tercio de acierto.'],
-  ['porque', 'Respuestas explicadas', 'Por qué es la correcta y en qué artículo está.'],
+  ['porque', 'Respuestas explicadas', 'Por qué es la correcta, con enlace al artículo.'],
+  ['momento', 'Corrección al momento', 'Si quieres, compruebas cada pregunta al responderla.'],
   ['errores', 'Repaso de errores', 'La lista de lo que fallas, hasta que lo aciertas.'],
   ['mapa', 'Mapa del temario', 'Los 60 temas: qué dominas y qué no.'],
   ['simulacro', 'Simulacros de 110', 'Con 10 de reserva, con o sin límite de tiempo.']
@@ -316,7 +363,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .cab>div:first-child{flex:1 1 480px;display:flex;flex-direction:column;gap:14px}
 .sub{font-size:18px;color:#C9CDD3;max-width:620px}
 .acc{display:flex;gap:12px;flex-wrap:wrap}
-.pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:36px 0 0;padding:0;list-style:none}
+.pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:36px 0 0;padding:0;list-style:none}
 .paso{width:100%;height:100%;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;gap:4px;padding:16px 18px;background:#2B3037;color:#FAF8F5;border:1px solid #3A3F46;border-radius:12px;font-weight:400}
 .paso:hover{border-color:#F0A9AB}
 .paso b{display:flex;gap:10px;align-items:baseline;font-weight:600;font-size:17px;line-height:1.3}
@@ -387,7 +434,9 @@ class DemoTestsIE extends HTMLElement {
     $('pant').addEventListener('accion', (e) => {
       e.stopPropagation();
       if (e.detail.tipo === 'repasar') $('aviso').textContent = 'Las que aciertes ahora pasarán de «Fallada» a «Acertada» en tu lista de errores.';
-      Promise.resolve(this.ctrl.accion(e)).then(() => this.revisarPaso());
+      if (e.detail.tipo === 'corregir') this.hechos.add('momento').add('porque');
+      const repite = e.detail.tipo === 'repasar-fallos';
+      Promise.resolve(this.ctrl.accion(e)).then(() => { this.revisarPaso(); if (repite) { this.$('aviso').textContent = 'Un test nuevo, solo con lo que has fallado.'; this.subir(this.$('tira')); } });
     });
     $('saltar').addEventListener('click', () => this.cerrarVideo());
     $('otravez').addEventListener('click', () => { this.verVideo(true); this.subir(this); });
@@ -500,7 +549,8 @@ class DemoTestsIE extends HTMLElement {
     this.acabado = t.id;
     this.hechos.add('nota').add('porque');
     if (t.es_simulacro) this.hechos.add('simulacro');
-    if (t.configuracion.modalidad === 'errores') this.hechos.add('errores');
+    if (['errores', 'fallos_test'].includes(t.configuracion.modalidad)) this.hechos.add('errores');
+    if (t.configuracion.modalidad === 'hoy') this.hechos.add('hoy');
     this.$('aviso').textContent = 'Al volver al inicio verás tu mapa actualizado y tus errores pendientes.';
     this.subir(this.$('tira'));
   }
@@ -508,6 +558,8 @@ class DemoTestsIE extends HTMLElement {
   async paso(id) {
     const panel = this.$('panel').shadowRoot;
     if (id === 'medida') return this.subir(panel.querySelector('.crear'));
+    if (id === 'hoy') return this.subir(panel.querySelector('.hoy'));
+    if (id === 'momento') { panel.querySelector('[data-corr="momento"]').click(); return this.subir(panel.querySelector('.crear')); }
     if (id === 'mapa') { this.hechos.add('mapa'); this.ver('panel', ''); return this.subir(panel.querySelector('.mapa')); }
     if (id === 'simulacro') return this.verSimulacros();
     if (id === 'errores') return this.verErrores();
