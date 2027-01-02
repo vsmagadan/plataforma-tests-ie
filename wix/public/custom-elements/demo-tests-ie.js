@@ -3868,7 +3868,7 @@ class PanelDemo extends customElements.get('demo-panel-base') {
   htmlMapa(d) { return super.htmlMapa(d).replace(/<button data-modo="mas_falladas"[^]*?<\/button>/, '').replace(/<span><i class="sw"[^>]*><\/i>Fuera de tu matrícula<\/span>/, ''); }
   htmlCabecera(d) {
     return super.htmlCabecera(d).replace(/<h1 class="serif">[^<]*<\/h1>/, '<h1 class="serif">Tu panel</h1>')
-      .replace('</p>', '</p><p class="muted" style="font-size:14px">El progreso es de un opositor de ejemplo. Cambia con lo que hagas tú.</p>');
+      .replace('</p>', '</p><p class="muted" style="font-size:14px">El progreso es de un opositor de ejemplo. Cambia con lo que hagas tú. Las preguntas más falladas, la media del grupo y el examen oficial solo están en la herramienta de la academia.</p>');
   }
 }
 if (!customElements.get('pantallas-ie-demo')) customElements.define('pantallas-ie-demo', PantallasDemo);
