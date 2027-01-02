@@ -57,7 +57,7 @@ Pedido por Víc el 30/12/2026. «Cancelar test» (o «Cancelar simulacro») est�
 2. Vale igual para tests, repasos y simulacros, con límite de tiempo o sin él.
 3. Un test terminado no se puede cancelar. Un simulacro cuyo tiempo ya ha vencido cuenta como terminado: se enseña su resultado.
 4. Si falla la conexión, el test sigue a medias con sus respuestas.
-5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento (`estado="terminado:<id>"`), sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos.
+5. Al cancelar o entregar, el panel deja de enseñar ese test como «a medias» al momento, sin esperar a que se recarguen los datos, que en Wix puede tardar varios segundos. La página cambia `datos` (no `estado`): Wix quita el panel durante el test y solo conserva el último valor de cada atributo.
 
 Orden de puesta en marcha: primero `supabase/migrations/20261230163541_cancelar_test.sql` (aplicada en producción el 30/12/2026) y después Wix.
 
@@ -74,7 +74,7 @@ Pedido por Víc el 30/12/2026. En /test y /simulacros, quien entra con una cuent
 
 Aprobadas por Víc el 31/12/2026.
 
-1. «Todas» usa todas las preguntas disponibles de los temas elegidos, hasta 500 por test. El tope está en `MAX_PREGUNTAS` (`panel-opositor.js`) y en `ie_crear_test` e `ie_crear_test_repaso`: hay que cambiarlo ahí y en `backend/tests.web.js` y `backend/repaso.web.js` de Wix, que no están en el repositorio.
+1. Las cantidades son 10, 25, 50, 110 (como el examen, pedido por Víc el 02/01/2027; antes 100) y «Todas», que usa todas las preguntas disponibles de los temas elegidos, hasta 500 por test. El tope está en `MAX_PREGUNTAS` (`panel-opositor.js`) y en `ie_crear_test` e `ie_crear_test_repaso`: hay que cambiarlo ahí y en `backend/tests.web.js` y `backend/repaso.web.js` de Wix, que no están en el repositorio.
 2. Debajo de «Qué preguntas» se explica el tipo elegido. «Solo mis errores»: las falladas la última vez. «Nunca acertadas»: falladas alguna vez y nunca acertadas por ese opositor.
 3. La tarjeta del simulacro y la página /simulacros dicen qué temas entran y el reparto por bloques. Sale de `distribucion`, no es texto fijo.
 

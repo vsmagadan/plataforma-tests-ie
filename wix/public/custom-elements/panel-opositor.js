@@ -39,8 +39,10 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 button:disabled{cursor:not-allowed}
 .b-prim{background:#A8454A;color:#fff;border:none}
 .b-prim:hover:not(:disabled){background:#7E3236}
+.b-prim:disabled{background:#857A6F}
 .b-osc{background:#1F2328;color:#fff;border:none}
 .b-sec{background:#fff;color:#1F2328;border:1px solid #1F2328}
+.b-sec:disabled{color:#6B7078;border-color:#D5CCC1}
 .b-claro{background:#FAF8F5;color:#1F2328;border:none}
 .b-fant{background:transparent;color:#FAF8F5;border:1px solid #5E636B;font-weight:500}
 .self{align-self:flex-start}
@@ -135,7 +137,7 @@ const MODOS = [
   { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
   { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
 ];
-const CANTIDADES = [10, 25, 50, 100, 'todas'];
+const CANTIDADES = [10, 25, 50, 110, 'todas'];
 // El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
 const MAX_PREGUNTAS = 500;
 
@@ -203,6 +205,9 @@ class PanelOpositor extends HTMLElement {
   emitir(detalle) {
     this.dispatchEvent(new CustomEvent('accion', { detail: detalle, bubbles: true, composed: true }));
   }
+
+  // No se crea un test si ya se está creando uno, si hay otro a medias o si los datos son los de antes y aún se recargan.
+  parado() { return this.ocupado || Boolean(this.datos.enCurso) || this.getAttribute('estado') === 'cargando'; }
 
   // ---------- cálculo ----------
   temasPermitidos() { return (this.datos.temas || []).filter((t) => t.permitido); }
@@ -284,12 +289,12 @@ class PanelOpositor extends HTMLElement {
       <div class="card"><div class="cab">${icono('repaso')}Repasar errores</div>
         <div class="cifra serif">${num(r.errores_pendientes)} <small>pendientes</small></div>
         <p class="muted" style="font-size:14px">Preguntas que fallaste la última vez que las viste.</p>
-        <button class="b-prim self" data-acc="rep-errores" ${nErr ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button>
+        <button class="b-prim self" data-acc="rep-errores" ${nErr && !this.parado() ? '' : 'disabled'}>${nErr ? 'Repasar ' + nErrores(nErr) : 'Sin errores pendientes'}</button>
         <button class="link self" data-acc="errores">Ver la lista de errores</button></div>
       <div class="card"><div class="cab">${icono('nuevas')}Preguntas nuevas</div>
         <div class="cifra serif">${num(r.nuevas)} <small>sin ver</small></div>
         <p class="muted" style="font-size:14px">De tus temas autorizados${Number(r.nunca_acertadas) ? `, hay ${num(r.nunca_acertadas)} ${Number(r.nunca_acertadas) === 1 ? 'pregunta' : 'preguntas'} que nunca has acertado` : ''}.</p>
-        <button class="b-sec self" data-acc="rep-nuevas" ${nNue ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
+        <button class="b-sec self" data-acc="rep-nuevas" ${nNue && !this.parado() ? '' : 'disabled'}>Test de ${nNue || 25} nuevas</button></div>
       <div class="card beige"><div class="cab">${icono('reloj')}Simulacro</div>
         <div class="serif" style="font-size:22px;font-weight:600;line-height:1.2">${s ? esc(s.nombre) + ' · ' + num(s.preguntas) + ' preguntas · ' + num(s.minutos) + ' min' : 'Sin simulacros abiertos ahora'}</div>
         ${s ? `<p class="entran" style="font-size:14px">${this.temasSimulacro(s)}</p>` : ''}
@@ -323,7 +328,7 @@ class PanelOpositor extends HTMLElement {
     const necesitaTemas = this.modo === 'ordinario' && elegidos.length === 0;
     const corto = this.modo === 'ordinario' && !necesitaTemas && disp < this.numero;
     const sinNada = !necesitaTemas && disp === 0;
-    const puede = !necesitaTemas && !corto && !sinNada && !this.ocupado && !d.enCurso;
+    const puede = !necesitaTemas && !corto && !sinNada && !this.parado();
     let aviso = '';
     let avisoHtml = '';
     const estado = this.getAttribute('estado') || '';
@@ -424,7 +429,7 @@ class PanelOpositor extends HTMLElement {
   }
 
   crear(modalidad, temas, numero) {
-    if (this.ocupado || !numero) return;
+    if (this.parado() || !numero) return;
     this.ocupado = true;
     this.repintarConFoco('[data-acc="crear"]');
     this.emitir({ tipo: 'crear', modalidad, temas, numero });
