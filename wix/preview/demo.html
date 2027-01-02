@@ -1390,7 +1390,8 @@ function crearControlador(el, api, nav) {
 // Demo pública de la herramienta de tests: elemento personalizado <demo-tests-ie>.
 // Usa las pantallas reales (<panel-opositor> y <pantallas-ie>) con un servidor de mentira
 // en memoria. No llama a Wix ni a Supabase y no guarda nada.
-// Atributo opcional: enlace="https://…", el destino del botón final.
+// Atributos opcionales: enlace="https://…", el destino del botón final; video, video-movil,
+// portada y portada-movil, para cambiar el vídeo de entrada (por defecto, los de video.json).
 // Este archivo no se carga suelto: `node wix/demo/construir.mjs` lo une a las pantallas.
 
 const BANCO = [
@@ -1533,17 +1534,1556 @@ const BANCO = [
   "c": "B",
   "j": "La AEPD es una autoridad administrativa independiente: actúa con plena independencia de los poderes públicos.\n\nQue se llame «Agencia» no la convierte en organismo autónomo ni en agencia estatal.",
   "f": "Art. 44.1, Ley Orgánica 3/2018"
+ },
+ {
+  "id": "q10",
+  "tema": "101",
+  "e": "Si el Gobierno formaliza directamente un conflicto de competencia contra una resolución autonómica, ¿qué plazo prevé la Ley Orgánica 2/1979, de 3 de octubre, del Tribunal Constitucional?",
+  "o": [
+   "Un mes.",
+   "Dos meses.",
+   "Tres meses.",
+   "Seis meses."
+  ],
+  "c": "B",
+  "j": "El Gobierno puede acudir directamente al Tribunal Constitucional en el plazo de dos meses, sin requerir antes a la Comunidad Autónoma.\n\nEl plazo de un mes corresponde a otro caso: cuando sí hubo requerimiento y fue rechazado. Los tres meses son el plazo del recurso de inconstitucionalidad. Los seis meses no aparecen en este procedimiento.",
+  "f": "Arts. 33, 62 y 63.5, Ley Orgánica 2/1979"
+ },
+ {
+  "id": "q11",
+  "tema": "101",
+  "e": "¿Cuál de los siguientes no fue miembro de la ponencia constitucional de 1978?",
+  "o": [
+   "Gabriel Cisneros",
+   "Manuel Fraga",
+   "Gregorio Peces-Barba",
+   "Alfonso Guerra"
+  ],
+  "c": "D",
+  "j": "Alfonso Guerra tuvo un papel importante en las negociaciones, pero no fue ponente.\n\nLos siete ponentes fueron Gabriel Cisneros, Miguel Herrero y Rodríguez de Miñón, José Pedro Pérez-Llorca, Manuel Fraga, Gregorio Peces-Barba, Jordi Solé Tura y Miquel Roca. Las otras tres opciones están en esa lista.",
+  "f": null
+ },
+ {
+  "id": "q12",
+  "tema": "102",
+  "e": "¿Quién sustituye al Defensor del Pueblo con carácter interino en caso de muerte o cese, mientras las Cortes no hagan nueva designación, según su Ley Orgánica?",
+  "o": [
+   "El presidente de la Comisión Mixta Congreso-Senado.",
+   "El letrado mayor de las Cortes Generales.",
+   "El presidente del Consejo de Estado.",
+   "Sus adjuntos, por su propio orden."
+  ],
+  "c": "D",
+  "j": "En caso de muerte, cese o incapacidad, los Adjuntos desempeñan las funciones de forma interina, por su orden: primero el Adjunto Primero y después el Segundo.\n\nEl presidente de la Comisión Mixta y el letrado mayor pertenecen a las Cortes y no lo sustituyen. El presidente del Consejo de Estado dirige una institución distinta.",
+  "f": "Arts. 5.4 y 8.1, Ley Orgánica 3/1981"
+ },
+ {
+  "id": "q13",
+  "tema": "103",
+  "e": "¿Quién debe refrendar el decreto de disolución de ambas Cámaras cuando concluye sin éxito el plazo de dos meses de investidura?",
+  "o": [
+   "El presidente del Senado",
+   "El Gobierno en funciones",
+   "El presidente del Tribunal Constitucional",
+   "El presidente del Congreso"
+  ],
+  "c": "D",
+  "j": "El Rey disuelve ambas Cámaras y convoca elecciones con el refrendo del Presidente del Congreso.\n\nEs una excepción: normalmente refrendan el Presidente del Gobierno o los ministros. Como aquí no hay un Gobierno investido, no refrenda el Gobierno en funciones. Los presidentes del Senado y del Tribunal Constitucional tampoco intervienen.",
+  "f": "Arts. 64.1 y 99.5, Constitución"
+ },
+ {
+  "id": "q14",
+  "tema": "104",
+  "e": "¿Qué aportación permite calificar una fundación como integrante del sector público estatal conforme a la Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público?",
+  "o": [
+   "Aportación minoritaria de una administración extranjera.",
+   "Aportación mayoritaria de una asociación privada sin participación estatal.",
+   "Aportación minoritaria de una entidad local.",
+   "Aportación mayoritaria de la AGE o de su sector público institucional."
+  ],
+  "c": "D",
+  "j": "La aportación debe ser mayoritaria y proceder de la Administración General del Estado o de su sector público institucional. Puede ser inicial o posterior.\n\nLas aportaciones minoritarias no bastan, vengan de quien vengan. Y si la mayoría la pone una asociación privada, sin participación estatal, la fundación es privada.",
+  "f": "Art. 128.1.a), Ley 40/2015"
+ },
+ {
+  "id": "q15",
+  "tema": "105",
+  "e": "¿Qué territorios españoles quedan excluidos del ámbito territorial de aplicación del IVA en la Ley 37/1992, de 28 de diciembre, del Impuesto sobre el Valor Añadido?",
+  "o": [
+   "Canarias, Ceuta y Melilla.",
+   "Canarias, Baleares y Ceuta.",
+   "Ceuta, Melilla y Navarra.",
+   "Baleares, Canarias y Navarra."
+  ],
+  "c": "A",
+  "j": "El IVA no se aplica en Canarias, Ceuta ni Melilla, que tienen sus propios impuestos indirectos.\n\nBaleares sí está dentro del ámbito del IVA, aunque también sea un archipiélago. Navarra también: su régimen foral afecta a quién lo recauda, no a si se aplica.",
+  "f": "Art. 3, Ley 37/1992"
+ },
+ {
+  "id": "q16",
+  "tema": "105",
+  "e": "¿Qué facultad tienen las Comunidades Autónomas según la Constitución Española en materia de protección del medio ambiente?",
+  "o": [
+   "Redactar tratados internacionales en materia ecológica",
+   "Dictar normas básicas sobre sostenibilidad energética",
+   "Establecer normas adicionales de protección",
+   "Declarar zonas de exclusión climática"
+  ],
+  "c": "C",
+  "j": "El Estado dicta la legislación básica y las Comunidades pueden establecer normas adicionales de protección, es decir, más exigentes.\n\nLos tratados corresponden al Estado, que tiene la competencia exclusiva en relaciones internacionales. Las normas básicas, también. Las «zonas de exclusión climática» no existen en la Constitución.",
+  "f": "Art. 149.1.23.ª, Constitución"
+ },
+ {
+  "id": "q17",
+  "tema": "106",
+  "e": "¿Qué regla de composición de la Comisión Nacional de Administración Local establece la Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local?",
+  "o": [
+   "Mayoría de vocales elegidos por el Senado.",
+   "Mayoría de representantes de las comunidades autónomas.",
+   "Igual número de representantes autonómicos y judiciales.",
+   "Igual número de representantes estatales y locales."
+  ],
+  "c": "D",
+  "j": "La Comisión tiene igual número de representantes de las entidades locales y de la Administración General del Estado.\n\nEl Senado no elige vocales. Las Comunidades Autónomas pueden asistir si se las convoca, pero no forman mayoría. Los jueces no participan.",
+  "f": "Art. 117.2, Ley 7/1985"
+ },
+ {
+  "id": "q18",
+  "tema": "106",
+  "e": "¿A partir de qué umbral de población es obligatoria la Junta de Gobierno Local en el régimen municipal común, con independencia de las previsiones de su reglamento orgánico?",
+  "o": [
+   "Más de 1.000 habitantes",
+   "Más de 5.000 habitantes",
+   "Más de 10.000 habitantes",
+   "Más de 20.000 habitantes"
+  ],
+  "c": "B",
+  "j": "Es obligatoria en los municipios de más de 5.000 habitantes. En los menores, solo si lo prevé el reglamento orgánico o lo acuerda el Pleno.\n\nLos umbrales de 1.000, 10.000 y 20.000 habitantes no se aplican a este órgano. El de 20.000 se usa, por ejemplo, para fijar servicios obligatorios.",
+  "f": "Art. 20.1.b), Ley 7/1985"
+ },
+ {
+  "id": "q19",
+  "tema": "107",
+  "e": "¿Qué exige el Código Civil, además de la semejanza entre dos supuestos, para aplicar por analogía una norma que no regula uno de ellos?",
+  "o": [
+   "Identidad de jurisdicción.",
+   "Identidad de fecha.",
+   "Identidad de razón.",
+   "Identidad de cuantía."
+  ],
+  "c": "C",
+  "j": "Hace falta identidad de razón: que el motivo de la norma valga también para el caso no previsto.\n\nLa fecha, la cuantía y la jurisdicción son datos externos. Que coincidan no justifica aplicar una norma a un caso que no contempla.",
+  "f": "Art. 4.1, Código Civil"
+ },
+ {
+  "id": "q20",
+  "tema": "107",
+  "e": "¿Qué alternativa a remitir una proposición de ley directamente a la Mesa del Congreso ofrece la Constitución Española a las asambleas legislativas autonómicas?",
+  "o": [
+   "Solicitar al Gobierno la adopción de un proyecto de ley.",
+   "Remitir un decreto-ley al Tribunal Constitucional.",
+   "Solicitar a la Presidencia del Senado aprobar una ley orgánica.",
+   "Ordenar a la Mesa del Congreso dictar una norma reglamentaria."
+  ],
+  "c": "A",
+  "j": "Las Asambleas autonómicas tienen dos vías: pedir al Gobierno que adopte un proyecto de ley o remitir una proposición a la Mesa del Congreso.\n\nNo dictan decretos-leyes estatales ni los envían al Tribunal Constitucional. Tampoco pueden pedir al Senado que apruebe una ley ni dar órdenes a la Mesa del Congreso.",
+  "f": "Art. 87.2, Constitución"
+ },
+ {
+  "id": "q21",
+  "tema": "108",
+  "e": "¿Qué recurso administrativo directo cabe contra una disposición administrativa general conforme a la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas?",
+  "o": [
+   "Recurso de alzada.",
+   "Recurso potestativo de reposición.",
+   "Recurso extraordinario de revisión.",
+   "Ningún recurso administrativo."
+  ],
+  "c": "D",
+  "j": "Contra los reglamentos no cabe ningún recurso administrativo: hay que acudir a los tribunales.\n\nLa alzada, la reposición y la revisión se dirigen contra actos, no contra normas. Lo que sí se puede es recurrir un acto alegando que el reglamento en que se basa es nulo.",
+  "f": "Art. 112.3, Ley 39/2015"
+ },
+ {
+  "id": "q22",
+  "tema": "108",
+  "e": "¿Qué criterio exige el principio de eficiencia en la iniciativa normativa según la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas?",
+  "o": [
+   "Evitar cargas administrativas innecesarias o accesorias.",
+   "Aumentar la frecuencia de los trámites documentales.",
+   "Reservar el acceso a los expedientes al órgano proponente.",
+   "Imponer una revisión mensual a todas las obligaciones."
+  ],
+  "c": "A",
+  "j": "La eficiencia exige evitar cargas administrativas innecesarias o accesorias y racionalizar el uso de los recursos públicos.\n\nAumentar los trámites sería lo contrario. Reservar el acceso a los expedientes choca con la transparencia. Y la ley no impone una revisión mensual de las obligaciones.",
+  "f": "Art. 129.6, Ley 39/2015"
+ },
+ {
+  "id": "q23",
+  "tema": "109",
+  "e": "La Administración dicta un acto prescindiendo total y absolutamente del procedimiento legalmente establecido. Este acto…",
+  "o": [
+   "Es anulable si el interesado prueba indefensión.",
+   "Es nulo de pleno derecho.",
+   "Es válido, pero ineficaz hasta su convalidación.",
+   "Es irregular, pero no invalidante."
+  ],
+  "c": "B",
+  "j": "Son nulos de pleno derecho los actos dictados prescindiendo total y absolutamente del procedimiento legalmente establecido.\n\nLa anulabilidad con indefensión corresponde a defectos de forma menos graves. Tampoco es una irregularidad no invalidante, y los actos nulos no se pueden convalidar.",
+  "f": "Art. 47.1.e), Ley 39/2015"
+ },
+ {
+  "id": "q24",
+  "tema": "110",
+  "e": "¿Qué plazo ordinario contempla la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas, para subsanar una falta o insuficiente acreditación de representación?",
+  "o": [
+   "Cinco días",
+   "Diez días",
+   "Veinte días",
+   "Treinta días"
+  ],
+  "c": "B",
+  "j": "Se conceden diez días para aportar o subsanar la acreditación, o un plazo mayor si las circunstancias lo requieren.\n\nLos plazos de cinco, veinte y treinta días no son el ordinario. Mientras tanto, la falta de acreditación no impide tener por realizado el acto, si se subsana.",
+  "f": "Art. 5.6, Ley 39/2015"
+ },
+ {
+  "id": "q25",
+  "tema": "111",
+  "e": "¿Qué plazo general establece la Ley 29/1998, de 13 de julio, reguladora de la Jurisdicción Contencioso-administrativa, para recurrir un acto expreso que pone fin a la vía administrativa desde el día siguiente a su notificación?",
+  "o": [
+   "Dos meses.",
+   "Un mes.",
+   "Tres meses.",
+   "Seis meses."
+  ],
+  "c": "A",
+  "j": "Si el acto es expreso, el plazo es de dos meses desde el día siguiente a la notificación o publicación.\n\nUn mes es el plazo de los recursos administrativos de alzada y reposición, y de ahí la confusión. Tres meses no es un plazo previsto aquí. Seis meses se refería a los actos presuntos.",
+  "f": "Art. 46.1, Ley 29/1998"
+ },
+ {
+  "id": "q26",
+  "tema": "111",
+  "e": "¿Quién carece de legitimación para interponer recurso contencioso-administrativo según la Ley 29/1998, de 13 de julio, reguladora de la Jurisdicción Contencioso-administrativa?",
+  "o": [
+   "Una entidad local frente a un acto de una comunidad autónoma que afecte a sus competencias.",
+   "El Ministerio Fiscal, en los casos previstos legalmente.",
+   "Una persona jurídica privada con un interés legítimo razonable.",
+   "La Administración autora del acto, sin declarar previamente lesividad."
+  ],
+  "c": "D",
+  "j": "La Administración autora de un acto no puede recurrirlo sin más: antes debe declararlo lesivo para el interés público.\n\nLas otras tres sí están legitimadas: la entidad local, si se afecta a su autonomía; el Ministerio Fiscal, en los casos que marque la ley; y la persona jurídica con un interés legítimo.",
+  "f": "Art. 19, Ley 29/1998"
+ },
+ {
+  "id": "q27",
+  "tema": "112",
+  "e": "¿Qué prerrogativa permite a la Administración recuperar un inmueble demanial ocupado por quien ha perdido el título habilitante de su tenencia, según la Ley 33/2003, de 3 de noviembre, del Patrimonio de las Administraciones Públicas?",
+  "o": [
+   "La expropiación por razón de utilidad pública.",
+   "La apertura de un procedimiento sancionador.",
+   "La prescripción adquisitiva administrativa.",
+   "El desahucio en vía administrativa."
+  ],
+  "c": "D",
+  "j": "El desahucio administrativo permite echar a quien ocupa un inmueble demanial cuando su título ya se ha extinguido, sin acudir antes al juez.\n\nLa expropiación priva de bienes a los particulares. El procedimiento sancionador impone multas. La prescripción sirve para adquirir un bien, no para recuperarlo.",
+  "f": "Art. 41.1.d), Ley 33/2003"
+ },
+ {
+  "id": "q28",
+  "tema": "112",
+  "e": "¿Qué declaración lleva implícito el acuerdo de incoación del procedimiento de enajenación de un inmueble de la AGE según la Ley 33/2003, de 3 de noviembre, del Patrimonio de las Administraciones Públicas?",
+  "o": [
+   "La declaración de afectación al uso general.",
+   "La declaración de utilidad pública expropiatoria.",
+   "La declaración de adscripción interadministrativa.",
+   "La declaración de alienabilidad del bien."
+  ],
+  "c": "D",
+  "j": "Iniciar el expediente de venta lleva implícito declarar que el bien puede venderse, es decir, su alienabilidad.\n\nLa afectación produciría lo contrario, porque lo haría demanial. La utilidad pública es propia de la expropiación. La adscripción vincula un bien a un organismo para su servicio.",
+  "f": "Art. 138.1, Ley 33/2003"
+ },
+ {
+  "id": "q29",
+  "tema": "113",
+  "e": "¿Qué debe incluir siempre el precio del contrato según la Ley 9/2017, de 8 de noviembre, de Contratos del Sector Público?",
+  "o": [
+   "Un margen para imprevistos.",
+   "Costes laborales actualizados.",
+   "Un coste fijo para el contratista.",
+   "El IVA como partida separada."
+  ],
+  "c": "D",
+  "j": "El precio incluye el IVA, que siempre debe indicarse como partida independiente.\n\nNo se exige un margen para imprevistos ni un coste fijo para el contratista. Los costes laborales se tienen en cuenta al estimar el precio en algunos servicios, pero no son un componente obligatorio en todos los contratos.",
+  "f": "Art. 102.1, Ley 9/2017"
+ },
+ {
+  "id": "q30",
+  "tema": "114",
+  "e": "¿Qué exigencia impone la Ley de 16 de diciembre de 1954, sobre expropiación forzosa, a la resolución del Jurado de Expropiación que fija el justiprecio?",
+  "o": [
+   "Aprobación posterior por notario.",
+   "Ratificación por el tribunal económico-administrativo.",
+   "Conformidad escrita del expropiado.",
+   "Motivación de los criterios de valoración."
+  ],
+  "c": "D",
+  "j": "El Jurado debe motivar su resolución y razonar los criterios de valoración. Así puede comprobarse y recurrirse el precio.\n\nNo se necesita un notario que la apruebe después. Tampoco la conformidad del expropiado, que puede recurrir. Y el tribunal económico-administrativo se ocupa de los tributos.",
+  "f": "Art. 35.1, Ley de Expropiación Forzosa"
+ },
+ {
+  "id": "q31",
+  "tema": "114",
+  "e": "Según la Ley de 16 de diciembre de 1954, sobre expropiación forzosa, respecto al procedimiento de urgencia:",
+  "o": [
+   "Es necesaria la declaración de urgencia por acuerdo del Consejo de Ministros",
+   "Por razones de interés general, no es necesario levantar el acta previa de ocupación sobre el terreno",
+   "Formulación por la Administración de las hojas de depósito una vez se ha llevado a cabo la ocupación",
+   "No es necesaria la declaración de urgencia por acuerdo del Consejo de Ministros"
+  ],
+  "c": "A",
+  "j": "La ocupación urgente es excepcional y debe declararse mediante acuerdo del Consejo de Ministros.\n\nEl acta previa a la ocupación se levanta en la propia finca y no se puede omitir. Las hojas de depósito se formulan antes de ocupar, no después. Y la declaración de urgencia es imprescindible.",
+  "f": "Art. 52, Ley de Expropiación Forzosa"
+ },
+ {
+  "id": "q32",
+  "tema": "115",
+  "e": "¿Cómo pueden iniciarse los procedimientos de responsabilidad patrimonial si no ha prescrito el derecho a reclamar?",
+  "o": [
+   "Solo por acuerdo del Consejo de Ministros.",
+   "Solo tras interposición de demanda judicial.",
+   "Únicamente mediante denuncia de un tercero.",
+   "De oficio o a solicitud del interesado."
+  ],
+  "c": "D",
+  "j": "Puede empezarlos la propia Administración o pedirlo el interesado, siempre que el derecho no haya prescrito.\n\nNo los inicia solo el Consejo de Ministros, que resuelve algunos casos. La denuncia de un tercero no es el único medio. Y no hace falta demandar antes ante un juez.",
+  "f": "Arts. 65.1 y 67.1, Ley 39/2015"
+ },
+ {
+  "id": "q33",
+  "tema": "115",
+  "e": "La anulación de un acto administrativo en vía administrativa o judicial:",
+  "o": [
+   "Presupone automáticamente el derecho a ser indemnizado.",
+   "No presupone por sí misma derecho a indemnización.",
+   "Obliga a la Administración a reparar el daño sin solicitud previa.",
+   "Genera responsabilidad objetiva del Estado."
+  ],
+  "c": "B",
+  "j": "Que se anule un acto no significa, por sí solo, que haya que indemnizar. Hay que probar un daño efectivo, evaluable e individualizado.\n\nPor eso no hay un derecho automático ni una obligación de pagar sin más. La anulación puede ser el origen de la reclamación, pero no basta.",
+  "f": "Art. 32.1, Ley 40/2015"
+ },
+ {
+  "id": "q34",
+  "tema": "116",
+  "e": "¿Qué comunidades autónomas se rigen por sistemas de financiación de carácter foral?",
+  "o": [
+   "Navarra y País Vasco.",
+   "Navarra solamente.",
+   "Navarra, País Vasco y Canarias.",
+   "Canarias y País Vasco."
+  ],
+  "c": "A",
+  "j": "Navarra y el País Vasco tienen régimen foral: recaudan sus impuestos y pagan al Estado una aportación.\n\nCitar solo Navarra es incompleto. Canarias tiene un régimen económico y fiscal especial, pero no foral: es la confusión más frecuente.",
+  "f": "Disposición adicional primera, Constitución"
+ },
+ {
+  "id": "q35",
+  "tema": "116",
+  "e": "¿Antes de qué fecha debe remitirse a las Cortes el proyecto de Ley de PGE según la Ley 47/2003, de 26 de noviembre, General Presupuestaria?",
+  "o": [
+   "1 de septiembre del año anterior.",
+   "1 de noviembre del año anterior.",
+   "1 de octubre del año anterior.",
+   "1 de diciembre del año anterior."
+  ],
+  "c": "C",
+  "j": "El proyecto se envía a las Cortes antes del 1 de octubre del año anterior. Así se cumple el plazo de tres meses de la Constitución.\n\nEl 1 de septiembre adelanta la fecha. El 1 de noviembre y el 1 de diciembre no dejarían esos tres meses.",
+  "f": "Art. 37.1, Ley 47/2003, y art. 134.3, Constitución"
+ },
+ {
+  "id": "q36",
+  "tema": "117",
+  "e": "¿Qué tipo de auditoría tiene por objeto verificar que los procedimientos económicos se han desarrollado conforme a las normas aplicables?",
+  "o": [
+   "Auditoría operativa",
+   "Auditoría interna",
+   "Auditoría de cumplimiento",
+   "Auditoría de regularidad contable"
+  ],
+  "c": "C",
+  "j": "La auditoría de cumplimiento verifica que los actos, operaciones y procedimientos de gestión económico-financiera se han desarrollado de conformidad con las normas aplicables.\n\nLa auditoría operativa examina las operaciones y procedimientos desde la racionalidad económico-financiera y la buena gestión. La de regularidad contable revisa la información contable y su adecuación a las normas contables. «Auditoría interna» no es una de las modalidades que distingue el precepto.",
+  "f": "Art. 164.1, Ley 47/2003 (LGP)"
+ },
+ {
+  "id": "q37",
+  "tema": "117",
+  "e": "¿Qué recoge la cuarta parte del Plan General de Contabilidad Pública de 2010?",
+  "o": [
+   "Las reglas para fiscalizar las operaciones del inmovilizado",
+   "El cuadro de cuentas, con los grupos, subgrupos y cuentas",
+   "Los modelos de presupuestos y cuentas bancarias",
+   "Las definiciones y relaciones contables de todas las operaciones"
+  ],
+  "c": "B",
+  "j": "La cuarta parte del Plan es el cuadro de cuentas, que contiene los grupos, subgrupos y cuentas con clasificación decimal.\n\nLas definiciones y relaciones contables están en la quinta parte. El Plan no regula la fiscalización del inmovilizado, que es materia de control interno, ni contiene modelos de presupuestos y cuentas bancarias.",
+  "f": "Plan General de Contabilidad Pública (Orden EHA/1037/2010), cuarta parte"
+ },
+ {
+  "id": "q38",
+  "tema": "118",
+  "e": "¿Cuál de los siguientes empleados públicos puede ser cesado de forma discrecional?",
+  "o": [
+   "Funcionarios de carrera",
+   "Funcionarios interinos",
+   "Personal laboral fijo",
+   "Personal eventual"
+  ],
+  "c": "D",
+  "j": "El nombramiento y el cese del personal eventual son libres. Cesa, además, cuando lo hace la autoridad a la que presta la función de confianza o asesoramiento.\n\nEl funcionario de carrera goza de inamovilidad en su condición. El interino cesa por las causas que fija la ley, no por libre decisión. La extinción del contrato del personal laboral fijo requiere una causa legal.",
+  "f": "Art. 12.3, TREBEP (RDLeg 5/2015)"
+ },
+ {
+  "id": "q39",
+  "tema": "118",
+  "e": "¿Qué tipo de actividad privada puede realizar un funcionario sin necesidad de solicitar compatibilidad?",
+  "o": [
+   "La administración del patrimonio personal o familiar",
+   "La gestión de una empresa privada",
+   "La dirección de una consultoría externa en su sector",
+   "La prestación de servicios en una ONG con financiación pública"
+  ],
+  "c": "A",
+  "j": "La administración del patrimonio personal o familiar está exceptuada del régimen de incompatibilidades, por lo que no necesita reconocimiento de compatibilidad.\n\nGestionar una empresa privada, dirigir una consultora o prestar servicios en una entidad son actividades profesionales, laborales o mercantiles que exigen ese reconocimiento previo, y pueden estar incluso prohibidas si se relacionan con el puesto público.",
+  "f": "Arts. 14 y 19.a), Ley 53/1984"
+ },
+ {
+  "id": "q40",
+  "tema": "119",
+  "e": "Según la Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público, ¿de quién dependen orgánicamente los Delegados del Gobierno en las comunidades autónomas?",
+  "o": [
+   "Del Ministro competente por razón de la materia.",
+   "Del Ministro de Política Territorial.",
+   "Del Presidente del Gobierno.",
+   "Del Presidente de la comunidad autónoma."
+  ],
+  "c": "C",
+  "j": "Los Delegados del Gobierno son órganos directivos con rango de Subsecretario que dependen orgánicamente del Presidente del Gobierno.\n\nLa dependencia del Ministerio competente por razón de la materia es funcional, no orgánica: ahí está la clave de la pregunta. El Ministro de Política Territorial no es quien señala la ley, y el presidente autonómico pertenece a otra Administración.",
+  "f": "Art. 72.3, Ley 40/2015 (LRJSP)"
+ },
+ {
+  "id": "q41",
+  "tema": "119",
+  "e": "Son órganos colegiados aquellos que se creen formalmente y estén integrados por",
+  "o": [
+   "dos o más personas",
+   "tres o más personas",
+   "cinco o más personas",
+   "diez o más personas"
+  ],
+  "c": "B",
+  "j": "La ley define los órganos colegiados como aquellos que se crean formalmente y están integrados por tres o más personas, con funciones administrativas de decisión, propuesta, asesoramiento, seguimiento o control.\n\nDos personas no alcanzan el mínimo. Cinco o diez superan lo exigido: un órgano de esos tamaños sería colegiado, pero no es el umbral legal.",
+  "f": "Art. 20.1, Ley 40/2015 (LRJSP)"
+ },
+ {
+  "id": "q42",
+  "tema": "120",
+  "e": "La situación en que una disposición, criterio o práctica aparentemente neutros pone a personas de un sexo en desventaja particular con respecto a personas del otro, se denomina:",
+  "o": [
+   "Discriminación abusiva.",
+   "Discriminación indirecta.",
+   "Discriminación por razón de sexo.",
+   "Discriminación directa."
+  ],
+  "c": "B",
+  "j": "Una disposición, criterio o práctica aparentemente neutros que coloca a personas de un sexo en desventaja particular es discriminación indirecta, salvo que se justifique por una finalidad legítima con medios necesarios y adecuados.\n\nEn la directa el trato es menos favorable en atención al sexo. «Discriminación por razón de sexo» es el género que abarca ambas. «Discriminación abusiva» no es una categoría legal.",
+  "f": "Art. 6.2, LO 3/2007"
+ },
+ {
+  "id": "q43",
+  "tema": "120",
+  "e": "¿Cuál de los siguientes grados de dependencia requiere apoyo intermitente o limitado para la autonomía personal?",
+  "o": [
+   "Grado I: Dependencia moderada.",
+   "Grado II: Dependencia severa.",
+   "Grado III: Gran dependencia.",
+   "No existe tal categoría en la legislación española."
+  ],
+  "c": "A",
+  "j": "El grado I, dependencia moderada, comprende a quien necesita ayuda para varias actividades al menos una vez al día o tiene necesidades de apoyo intermitente o limitado.\n\nEn el grado II el apoyo es extenso. En el grado III es indispensable y continuo, o generalizado. La categoría existe expresamente en la ley, por lo que la última opción es falsa.",
+  "f": "Art. 26.1.a), Ley 39/2006"
+ },
+ {
+  "id": "q44",
+  "tema": "121",
+  "e": "¿Qué tipo de competencias quedan excluidas del uso del mecanismo de cooperaciones reforzadas?",
+  "o": [
+   "Ámbitos en los que la Unión tiene competencia exclusiva",
+   "Materias reguladas por el procedimiento legislativo especial",
+   "Políticas sociales con dimensión transnacional",
+   "Sectores de acción exterior coordinada"
+  ],
+  "c": "A",
+  "j": "Las cooperaciones reforzadas solo caben en el marco de las competencias no exclusivas de la Unión.\n\nLas políticas sociales y la acción exterior no están excluidas por sí mismas: incluso hay reglas propias para la política exterior y de seguridad común. Tampoco lo están las materias de procedimiento legislativo especial; de hecho, se ha utilizado en algunas que exigen unanimidad.",
+  "f": "Art. 20.1, Tratado de la Unión Europea"
+ },
+ {
+  "id": "q45",
+  "tema": "121",
+  "e": "¿Qué acto formal convierte definitivamente a un Estado candidato en Estado miembro de pleno derecho de la Unión Europea?",
+  "o": [
+   "Firma de la declaración conjunta con la Comisión",
+   "Emisión del dictamen conforme del Tribunal de Justicia",
+   "Ratificación del tratado de adhesión por todas las partes",
+   "Notificación del Consejo al Alto Representante de la Unión"
+  ],
+  "c": "C",
+  "j": "El acuerdo de adhesión se somete a la ratificación de todos los Estados contratantes, de conformidad con sus respectivas normas constitucionales. Solo así puede entrar en vigor.\n\nUna declaración con la Comisión no tiene ese efecto. El Tribunal de Justicia no emite un dictamen conforme en este procedimiento; quien da su aprobación es el Parlamento Europeo. Notificar al Alto Representante no es un trámite previsto.",
+  "f": "Art. 49, Tratado de la Unión Europea"
+ },
+ {
+  "id": "q46",
+  "tema": "122",
+  "e": "¿Qué formación del Consejo de la UE queda exceptuada de la presidencia rotatoria de los representantes de los Estados miembros en el Tratado de la Unión Europea?",
+  "o": [
+   "Asuntos Exteriores.",
+   "Asuntos Económicos y Financieros.",
+   "Asuntos Generales.",
+   "Justicia y Asuntos de Interior."
+  ],
+  "c": "A",
+  "j": "La presidencia de las formaciones del Consejo rota entre los Estados miembros, con la excepción de Asuntos Exteriores, que preside el Alto Representante.\n\nAsuntos Generales, Asuntos Económicos y Financieros y Justicia y Asuntos de Interior sí siguen la rotación.",
+  "f": "Art. 16.9, Tratado de la Unión Europea"
+ },
+ {
+  "id": "q47",
+  "tema": "122",
+  "e": "¿Cuál es la duración máxima total del mandato del presidente del Consejo Europeo si se renueva una vez?",
+  "o": [
+   "Dos años",
+   "Tres años",
+   "Cuatro años",
+   "Cinco años"
+  ],
+  "c": "D",
+  "j": "El mandato es de dos años y medio y puede renovarse una sola vez. Dos mandatos suman cinco años.\n\nDos años no alcanzan ni un mandato completo. Tres y cuatro años no corresponden a la suma de los dos mandatos posibles.",
+  "f": "Art. 15.5, Tratado de la Unión Europea"
+ },
+ {
+  "id": "q48",
+  "tema": "123",
+  "e": "¿Qué plazo ordinario máximo fija el Tratado de la Unión Europea para convocar una reunión extraordinaria del Consejo por el Alto Representante cuando se requiera una decisión rápida en PESC?",
+  "o": [
+   "48 horas.",
+   "72 horas.",
+   "Una semana.",
+   "Quince días."
+  ],
+  "c": "A",
+  "j": "Si se necesita una decisión rápida, el Alto Representante convoca una reunión extraordinaria del Consejo en cuarenta y ocho horas, o en menos tiempo en caso de necesidad absoluta.\n\nSetenta y dos horas, una semana y quince días superan ese plazo.",
+  "f": "Art. 30.2, Tratado de la Unión Europea"
+ },
+ {
+  "id": "q49",
+  "tema": "123",
+  "e": "¿Cuál es la principal característica jurídica de la ciudadanía europea respecto a la nacionalidad estatal?",
+  "o": [
+   "La sustituye automáticamente en caso de residencia prolongada en otro Estado miembro.",
+   "Se concede por decisión del Parlamento Europeo.",
+   "Se ejerce con independencia de la nacionalidad.",
+   "Se añade a la nacionalidad sin sustituirla."
+  ],
+  "c": "D",
+  "j": "Es ciudadano de la Unión quien tiene la nacionalidad de un Estado miembro. La ciudadanía de la Unión se añade a la nacional sin sustituirla.\n\nLa residencia prolongada en otro Estado no cambia la nacionalidad. No la concede el Parlamento Europeo. Y no es independiente de la nacionalidad, sino que se deriva de ella.",
+  "f": "Art. 20.1, Tratado de Funcionamiento de la UE"
+ },
+ {
+  "id": "q50",
+  "tema": "124",
+  "e": "El caso Von Colson y Kamann (1984) introdujo el principio de:",
+  "o": [
+   "Interpretación conforme",
+   "Aplicabilidad directa",
+   "Eficacia directa",
+   "Exclusividad competencial"
+  ],
+  "c": "A",
+  "j": "En Von Colson y Kamann, el Tribunal estableció que los jueces nacionales deben interpretar su Derecho a la luz del texto y la finalidad de la directiva. Es la interpretación conforme.\n\nEl efecto directo procede de Van Gend en Loos. La aplicabilidad directa es un rasgo de los reglamentos según el Tratado. La exclusividad competencial no era objeto del asunto.",
+  "f": null
+ },
+ {
+  "id": "q51",
+  "tema": "124",
+  "e": "Conforme al Tratado de Funcionamiento de la Unión Europea, ¿cuál de estos motivos puede fundamentar un recurso de anulación de un acto de una institución de la Unión?",
+  "o": [
+   "La desviación de poder.",
+   "La falta de oportunidad política.",
+   "El coste excesivo de la medida.",
+   "La oposición de un Estado miembro."
+  ],
+  "c": "A",
+  "j": "La desviación de poder es uno de los motivos de anulación, junto con la incompetencia, los vicios sustanciales de forma y la violación de los Tratados o de sus normas de ejecución.\n\nLa oportunidad política, el coste o la oposición de un Estado no son motivos de ilegalidad.",
+  "f": "Art. 263, párrafo segundo, Tratado de Funcionamiento de la UE"
+ },
+ {
+  "id": "q52",
+  "tema": "125",
+  "e": "¿A qué institución de las Cortes corresponde con carácter general aprobar en su nombre un dictamen motivado sobre subsidiariedad de proyectos de actos legislativos de la UE?",
+  "o": [
+   "Comisión Mixta para la Unión Europea.",
+   "Comisión de Asuntos Exteriores del Senado.",
+   "Comisión Constitucional del Congreso.",
+   "Mesa Conjunta de Congresos autonómicos."
+  ],
+  "c": "A",
+  "j": "La Comisión Mixta para la Unión Europea aprueba con carácter general el dictamen motivado, aunque los Plenos del Congreso o del Senado pueden avocar el debate y la votación.\n\nLa Comisión Constitucional y la de Asuntos Exteriores no tienen esta función. La «Mesa Conjunta de Congresos autonómicos» no existe.",
+  "f": "Art. 5.1, Ley 8/1994"
+ },
+ {
+  "id": "q53",
+  "tema": "125",
+  "e": "¿Qué norma regula la conferencia de cooperación entre el Estado y las comunidades autónomas para abordar su participación en los asuntos comunitarios europeos?",
+  "o": [
+   "Ley 50/1997, del Gobierno.",
+   "Ley 2/1997, de 13 de marzo.",
+   "Ley 19/2013, de transparencia.",
+   "Ley 39/2015, de procedimiento administrativo."
+  ],
+  "c": "B",
+  "j": "La Ley 2/1997 regula la Conferencia para Asuntos Relacionados con las Comunidades Europeas, órgano de cooperación entre el Estado y las comunidades autónomas.\n\nLa Ley 50/1997 regula el Gobierno. La Ley 19/2013, la transparencia y el buen gobierno. La Ley 39/2015, el procedimiento administrativo común.",
+  "f": "Art. 1, Ley 2/1997"
+ },
+ {
+  "id": "q54",
+  "tema": "126",
+  "e": "¿Con qué frecuencia decide la Comisión si prorroga la supervisión reforzada de un Estado miembro de la zona euro conforme al Reglamento (UE) 472/2013?",
+  "o": [
+   "Cada tres meses",
+   "Cada cuatro meses",
+   "Cada seis meses",
+   "Cada doce meses"
+  ],
+  "c": "C",
+  "j": "La Comisión decide cada seis meses si prorroga la supervisión reforzada, que se aplica a Estados con graves dificultades financieras o que reciben ciertas ayudas.\n\nTres, cuatro y doce meses no son la periodicidad que fija el Reglamento.",
+  "f": "Art. 2, Reglamento (UE) 472/2013"
+ },
+ {
+  "id": "q55",
+  "tema": "126",
+  "e": "¿Cuál de estos ODS tiene relación directa con el trabajo decente y el crecimiento económico?",
+  "o": [
+   "ODS 3",
+   "ODS 8",
+   "ODS 10",
+   "ODS 16"
+  ],
+  "c": "B",
+  "j": "El ODS 8 promueve el crecimiento económico sostenido, inclusivo y sostenible, el empleo pleno y productivo y el trabajo decente.\n\nEl ODS 3 trata de la salud. El ODS 10, de la reducción de las desigualdades. El ODS 16, de la paz, la justicia y las instituciones.",
+  "f": null
+ },
+ {
+  "id": "q56",
+  "tema": "127",
+  "e": "¿Qué término define el Reglamento (UE) 2019/1020 del Parlamento Europeo y del Consejo, de 20 de junio de 2019, relativo a la vigilancia del mercado y la conformidad de los productos, como la primera comercialización de un producto en el mercado de la Unión?",
+  "o": [
+   "La retirada del mercado.",
+   "La evaluación de conformidad.",
+   "La introducción en el mercado.",
+   "La acreditación de conformidad."
+  ],
+  "c": "C",
+  "j": "La introducción en el mercado es la primera comercialización de un producto en el mercado de la Unión; las entregas posteriores son simple comercialización.\n\nLa retirada del mercado busca impedir que se comercialice un producto que está en la cadena de suministro; la evaluación de la conformidad comprueba si cumple los requisitos, y la acreditación reconoce la competencia técnica de quien evalúa.",
+  "f": "Art. 3.2, Reglamento (UE) 2019/1020"
+ },
+ {
+  "id": "q57",
+  "tema": "127",
+  "e": "¿Qué tipos de órbita combina la constelación de comunicaciones seguras IRIS² prevista en el contrato de concesión firmado en diciembre de 2024?",
+  "o": [
+   "Órbita terrestre media y órbita geoestacionaria.",
+   "Órbita terrestre baja y órbita terrestre media.",
+   "Órbita terrestre baja y órbita geoestacionaria.",
+   "Órbita geoestacionaria y órbita muy elíptica."
+  ],
+  "c": "B",
+  "j": "IRIS² es una constelación multiorbital que combina satélites en órbita terrestre baja (LEO) y en órbita terrestre media (MEO), según el contrato de concesión firmado en diciembre de 2024.\n\nLas combinaciones que incluyen la órbita geoestacionaria o la muy elíptica no describen la constelación contratada, aunque el sistema pueda apoyarse en capacidades geoestacionarias ya existentes.",
+  "f": null
+ },
+ {
+  "id": "q58",
+  "tema": "128",
+  "e": "En el proyecto H2Med, ¿qué dos localidades enlaza la infraestructura prevista CelZa?",
+  "o": [
+   "Celanova y Zaragoza",
+   "Celorico da Beira y Zamora",
+   "Celorico da Beira y Barcelona",
+   "Celorico da Beira y Marsella"
+  ],
+  "c": "B",
+  "j": "CelZa toma su nombre de Celorico da Beira, en Portugal, y Zamora, en España, los dos extremos de la conexión.\n\nCelanova y Zaragoza coinciden con las sílabas, pero no son sus localidades. Barcelona y Marsella son los extremos del otro tramo de H2Med, BarMar, que es submarino.",
+  "f": null
+ },
+ {
+  "id": "q59",
+  "tema": "128",
+  "e": "¿Qué instrumento legislativo obliga a los Estados miembros a presentar planes nacionales integrados de energía y clima?",
+  "o": [
+   "Directiva (UE) 2018/2001 sobre energías renovables.",
+   "Reglamento de Gobernanza (UE) 2018/1999.",
+   "Directiva (UE) 2019/944 sobre normas comunes.",
+   "Reglamento (UE) 2019/943 sobre el mercado interior de la electricidad."
+  ],
+  "c": "B",
+  "j": "El Reglamento de Gobernanza obliga a cada Estado a presentar un plan nacional integrado de energía y clima, conocido en España como PNIEC.\n\nLa Directiva 2018/2001 fija objetivos de renovables. El Reglamento 2019/943 ordena el mercado interior de la electricidad. Y la Directiva 2019/944 establece normas comunes para ese mercado y derechos del consumidor.",
+  "f": "Art. 3, Reglamento (UE) 2018/1999"
+ },
+ {
+  "id": "q60",
+  "tema": "129",
+  "e": "Según el Reglamento de IA, ¿qué información debe recibir en general la persona que interactúa directamente con un sistema de IA cuando dicha circunstancia no resulte evidente?",
+  "o": [
+   "El código fuente completo del sistema",
+   "Que está interactuando con una IA",
+   "La relación de todos los datos de entrenamiento",
+   "Las claves de acceso del proveedor"
+  ],
+  "c": "B",
+  "j": "La persona debe saber que está interactuando con un sistema de inteligencia artificial, salvo que resulte evidente por el contexto.\n\nLa norma no exige entregar el código fuente. Tampoco una relación completa de los datos de entrenamiento a cada usuario. Y las claves de acceso del proveedor son información de seguridad que no debe revelarse.",
+  "f": "Art. 50.1, Reglamento (UE) 2024/1689"
+ },
+ {
+  "id": "q61",
+  "tema": "129",
+  "e": "¿Qué iniciativa establece metas concretas para la transformación digital de Europa en 2030?",
+  "o": [
+   "El Mercado Único Digital",
+   "El Plan de Recuperación y Resiliencia",
+   "El Libro Blanco sobre la Inteligencia Artificial",
+   "La Brújula Digital 2030"
+  ],
+  "c": "D",
+  "j": "La Brújula Digital 2030 concreta la transformación digital en metas sobre capacidades, infraestructuras, empresas y servicios públicos.\n\nLa estrategia del Mercado Único Digital es anterior, de 2015. El Plan de Recuperación moviliza fondos, pero no define esas metas. Y el Libro Blanco se refiere únicamente a la inteligencia artificial.",
+  "f": null
+ },
+ {
+  "id": "q62",
+  "tema": "130",
+  "e": "¿Cuál de los siguientes países forma parte de la Unión Aduanera con la UE?",
+  "o": [
+   "Suiza",
+   "Turquía",
+   "Noruega",
+   "Islandia"
+  ],
+  "c": "B",
+  "j": "Turquía mantiene con la Unión una unión aduanera, principalmente para productos industriales, en vigor desde finales de 1995.\n\nSuiza se relaciona mediante acuerdos bilaterales y de libre comercio. Islandia y Noruega participan en el Espacio Económico Europeo, que no es una unión aduanera: cada uno conserva su propio arancel frente a terceros.",
+  "f": null
+ },
+ {
+  "id": "q63",
+  "tema": "130",
+  "e": "¿Qué política de la Unión Europea queda fuera del ámbito del Acuerdo del Espacio Económico Europeo, pese a las disposiciones comerciales específicas sobre productos de ese sector?",
+  "o": [
+   "La política de competencia.",
+   "La libre prestación de servicios.",
+   "La política agrícola común.",
+   "La protección de los consumidores."
+  ],
+  "c": "C",
+  "j": "El Espacio Económico Europeo no abarca la política agrícola común ni la política pesquera común, aunque contiene normas sobre el comercio de algunos de esos productos.\n\nLa competencia, la protección de los consumidores y la libre prestación de servicios sí están incluidas, porque forman parte del mercado interior o de las políticas que lo acompañan.",
+  "f": "Acuerdo sobre el Espacio Económico Europeo"
+ },
+ {
+  "id": "q64",
+  "tema": "201",
+  "e": "La consideración de la empresa como un nexo de contratos implica aceptar que muchos de ellos son incompletos, lo que tiene como consecuencia económica principal que:",
+  "o": [
+   "Sea necesario atribuir derechos residuales de control y decisión para resolver contingencias no contractualmente especificadas.",
+   "La duración contractual deba limitarse temporalmente para permitir ajustes periódicos ante cambios del entorno.",
+   "La coordinación mediante el mercado resulte, en promedio, más eficiente que la organización jerárquica que tiene lugar dentro de una empresa.",
+   "Los mecanismos de supervisión pierdan relevancia frente a los incentivos monetarios explícitos, que se presentan como el mecanismo de corrección más eficiente."
+  ],
+  "c": "A",
+  "j": "Como los contratos no pueden prever todas las situaciones, alguien debe tener la última palabra en lo no pactado. Son los derechos residuales de control.\n\nLimitar la duración puede ayudar, pero no es la consecuencia principal. Que los contratos sean incompletos no hace más eficiente al mercado, sino que explica en parte la empresa. Y la supervisión sigue siendo necesaria junto a los incentivos.",
+  "f": null
+ },
+ {
+  "id": "q65",
+  "tema": "201",
+  "e": "¿Qué estilo de liderazgo se basa en la capacidad de adaptación al contexto?",
+  "o": [
+   "Autocrático",
+   "Transformacional",
+   "Democrático",
+   "Situacional"
+  ],
+  "c": "D",
+  "j": "El liderazgo situacional adapta el estilo a las circunstancias y a la madurez del equipo.\n\nEl autocrático concentra siempre las decisiones. El transformacional motiva mediante una visión de cambio. Y el democrático da participación al grupo. Todos ellos describen un modo de dirigir, no la capacidad de variarlo según el contexto.",
+  "f": null
+ },
+ {
+  "id": "q66",
+  "tema": "202",
+  "e": "En una comunidad de bienes no hay prueba del porcentaje que corresponde a cada partícipe. ¿Qué presunción establece el Código Civil?",
+  "o": [
+   "Las cuotas se presumen iguales.",
+   "Las cuotas se presumen proporcionales a los ingresos.",
+   "Las cuotas se presumen proporcionales al tiempo de uso.",
+   "Las cuotas se presumen fijadas por el administrador."
+  ],
+  "c": "A",
+  "j": "Si no se prueba otra cosa, se presume que las cuotas de los comuneros son iguales.\n\nLa ley no atiende a los ingresos de cada uno ni al tiempo que usan el bien. Y un administrador no puede decidir las cuotas. La presunción admite prueba en contrario, por ejemplo con el título de adquisición.",
+  "f": "Art. 393, Código Civil"
+ },
+ {
+  "id": "q67",
+  "tema": "203",
+  "e": "Según los estudios de Kaplan y Norton sobre estrategia competitiva, ¿cuál es la principal causa del fracaso estratégico de las empresas?",
+  "o": [
+   "Una deficiente identificación de los factores PESTEL del entorno general.",
+   "La imposibilidad de alcanzar el umbral de rentabilidad en mercados globales.",
+   "La elección de una misión y visión demasiado ambiciosas y desalineadas con los objetivos e intereses del capital humano disponible.",
+   "Las barreras en la ejecución, como la falta de alineación entre el presupuesto y los objetivos estratégicos."
+  ],
+  "c": "D",
+  "j": "Kaplan y Norton sostienen que las estrategias suelen fracasar al ejecutarse, por ejemplo cuando el presupuesto, los incentivos o los objetivos de las personas no están alineados con ellas. De ahí nació el cuadro de mando integral.\n\nNo sitúan la causa principal en un mal análisis del entorno, en no alcanzar el umbral de rentabilidad ni en el exceso de ambición de la misión.",
+  "f": null
+ },
+ {
+  "id": "q68",
+  "tema": "203",
+  "e": "¿Qué amenaza afecta particularmente a la sostenibilidad de la diferenciación?",
+  "o": [
+   "El aumento de la demanda internacional",
+   "El incremento de la productividad laboral",
+   "La concentración del sector bancario",
+   "La imitación por parte de competidores"
+  ],
+  "c": "D",
+  "j": "Si los competidores imitan lo que hacía único al producto, la diferenciación pierde valor.\n\nUn aumento de la demanda internacional es una oportunidad. Una mayor productividad mejora los costes. Y la concentración bancaria puede influir en la financiación, pero no hace desaparecer los rasgos distintivos.",
+  "f": null
+ },
+ {
+  "id": "q69",
+  "tema": "204",
+  "e": "¿Qué pregunta responde directamente la estrategia corporativa, pero no la estrategia competitiva?",
+  "o": [
+   "¿Cómo ofrecer un mejor producto que los competidores?",
+   "¿Qué grado de integración vertical conviene adoptar?",
+   "¿Cuál es la mejor forma de posicionar un producto?",
+   "¿Cómo reducir los costes operativos?"
+  ],
+  "c": "B",
+  "j": "El grado de integración vertical determina qué actividades abarca la empresa, una decisión de estrategia corporativa.\n\nOfrecer un producto mejor, posicionarlo bien o reducir costes son maneras de competir dentro de un mercado, es decir, cuestiones de estrategia competitiva o de las áreas funcionales.",
+  "f": null
+ },
+ {
+  "id": "q70",
+  "tema": "205",
+  "e": "¿Qué principio rige la información que se ofrece al consumidor y usuario sobre bienes o servicios?",
+  "o": [
+   "Debe ser concisa, correcta y técnica.",
+   "Debe ser veraz, eficaz y suficiente.",
+   "Puede ser interpretativa y sugerente.",
+   "No siempre será obligatoria en todas las transacciones."
+  ],
+  "c": "B",
+  "j": "La información al consumidor debe ser veraz, eficaz y suficiente sobre las características esenciales del bien o servicio.\n\nQue sea técnica puede dificultar su comprensión. No puede ser interpretativa o sugerente, porque induciría a error. Y es obligatoria, sin que el vendedor pueda decidir cuándo la da.",
+  "f": null
+ },
+ {
+  "id": "q71",
+  "tema": "205",
+  "e": "¿Qué organismo tiene competencias para la resolución extrajudicial de conflictos en materia de consumo mediante el sistema arbitral?",
+  "o": [
+   "Los Tribunales de Justicia exclusivamente",
+   "La Fiscalía General del Estado",
+   "Las Juntas Arbitrales de Consumo",
+   "El Ministerio de Economía"
+  ],
+  "c": "C",
+  "j": "Las Juntas Arbitrales de Consumo administran el arbitraje que resuelve los conflictos entre consumidores y empresas sin acudir a los tribunales.\n\nLos tribunales ofrecen la vía judicial, no la extrajudicial. La Fiscalía defiende la legalidad y el interés público. Y el Ministerio de Economía no resuelve estas reclamaciones.",
+  "f": "Arts. 57 y 58, Real Decreto Legislativo 1/2007"
+ },
+ {
+  "id": "q72",
+  "tema": "206",
+  "e": "¿Qué estructura debería usar un hospital agrupado por especialidades médicas?",
+  "o": [
+   "Funcional",
+   "Divisional",
+   "Matricial",
+   "En red"
+  ],
+  "c": "A",
+  "j": "Agrupar a los profesionales por especialidades médicas es organizar por funciones: cardiología, pediatría o cirugía.\n\nLa divisional agruparía por productos, mercados o zonas. La matricial añadiría una segunda línea de mando por proyectos. Y la estructura en red conectaría a varios centros independientes.",
+  "f": null
+ },
+ {
+  "id": "q73",
+  "tema": "206",
+  "e": "En diseño organizativo, ¿qué propiedad permite modificar la distribución de recursos y tareas ante cambios de demanda sin alterar necesariamente el objetivo empresarial?",
+  "o": [
+   "Rigidez jerárquica",
+   "Especialización invariable",
+   "Flexibilidad organizativa",
+   "Centralización absoluta"
+  ],
+  "c": "C",
+  "j": "La flexibilidad organizativa permite mover recursos y tareas cuando cambia la demanda, manteniendo el objetivo.\n\nLa rigidez jerárquica y la especialización invariable dificultan esos cambios. Y la centralización absoluta retrasa las decisiones, porque todo depende de un único nivel.",
+  "f": null
+ },
+ {
+  "id": "q74",
+  "tema": "207",
+  "e": "¿Qué afirmación describe mejor el impacto de un cuello de botella en un proceso productivo compuesto por actividades en serie?",
+  "o": [
+   "Determina la capacidad máxima efectiva del proceso completo.",
+   "Incrementa la eficiencia global al obligar a ralentizar las operaciones más veloces.",
+   "Solo afecta al nivel de inventario intermedio, sin modificar la capacidad proyectada.",
+   "Aumenta el rendimiento medio por unidad de tiempo al redistribuir la carga de trabajo."
+  ],
+  "c": "A",
+  "j": "En una serie de actividades, la más lenta limita a todas: el proceso no puede producir más que su cuello de botella.\n\nFrenar a las demás no mejora la eficiencia. No afecta solo al inventario intermedio, sino a la producción total. Y no aumenta el rendimiento, sino que lo reduce.",
+  "f": null
+ },
+ {
+  "id": "q75",
+  "tema": "207",
+  "e": "¿Qué diferencia fundamental presenta la elección de localización en una empresa manufacturera respecto a una empresa de servicios?",
+  "o": [
+   "En la empresa de servicios, la localización responde principalmente a criterios fiscales.",
+   "En la manufacturera, la decisión está orientada a la maximización de ingresos.",
+   "En la manufacturera, la localización busca minimizar costes operativos.",
+   "En la empresa de servicios, la localización se basa en el acceso a materias primas."
+  ],
+  "c": "C",
+  "j": "La fábrica busca un lugar que reduzca costes, como transporte, energía o mano de obra. El servicio busca, sobre todo, ingresos.\n\nLa fiscalidad no es el criterio principal de los servicios. Maximizar ingresos describe a estos, no a la industria. Y el acceso a materias primas interesa a la fábrica.",
+  "f": null
+ },
+ {
+  "id": "q76",
+  "tema": "208",
+  "e": "¿Qué objetivo operativo caracteriza al sistema Just in Time?",
+  "o": [
+   "Suministrar cantidades necesarias cuando el proceso las requiere",
+   "Aumentar los lotes sin considerar necesidades",
+   "Acumular existencias intermedias siempre que haya espacio",
+   "Programar la producción sin atender consumo del proceso siguiente"
+  ],
+  "c": "A",
+  "j": "Just in Time suministra la cantidad necesaria en el momento en que el proceso la pide.\n\nAumentar los lotes sin necesidad y acumular existencias intermedias son desperdicios. Y programar sin mirar lo que consume la fase siguiente rompe la idea de producir solo lo requerido.",
+  "f": null
+ },
+ {
+  "id": "q77",
+  "tema": "208",
+  "e": "Conforme a la Ley 15/2009, de 11 de noviembre, del contrato de transporte terrestre de mercancías, ¿qué documento tiene valor probatorio del contrato de transporte y de sus condiciones?",
+  "o": [
+   "La carta de porte",
+   "La factura emitida por el cargador",
+   "El conocimiento de embarque",
+   "El justificante de entrega digital"
+  ],
+  "c": "A",
+  "j": "La carta de porte firmada por ambas partes prueba el contrato, su contenido y la recepción de la mercancía, salvo prueba en contrario.\n\nLa factura solo acredita el cobro. El conocimiento de embarque se utiliza en el transporte marítimo. Y el justificante de entrega demuestra el final del transporte, no sus condiciones.",
+  "f": "Art. 14.1, Ley 15/2009"
+ },
+ {
+  "id": "q78",
+  "tema": "209",
+  "e": "¿Qué especialidad preventiva se dedica específicamente al reconocimiento, evaluación y control de agentes químicos, físicos y biológicos presentes en el ambiente de trabajo?",
+  "o": [
+   "Seguridad vial",
+   "Higiene industrial",
+   "Organización comercial",
+   "Gestión financiera del riesgo"
+  ],
+  "c": "B",
+  "j": "La higiene industrial reconoce, evalúa y controla los contaminantes químicos, físicos y biológicos para evitar enfermedades profesionales.\n\nLa seguridad vial trata de los accidentes de tráfico. La gestión financiera del riesgo, de pérdidas económicas. Y la organización comercial no es una especialidad preventiva.",
+  "f": null
+ },
+ {
+  "id": "q79",
+  "tema": "209",
+  "e": "Según el texto refundido de la Ley General de la Seguridad Social, aprobado por el Real Decreto Legislativo 8/2015, de 30 de octubre, ¿qué naturaleza tienen las mutuas colaboradoras con la Seguridad Social?",
+  "o": [
+   "Asociaciones privadas de empresarios sin ánimo de lucro",
+   "Sociedades mercantiles constituidas con fin lucrativo",
+   "Departamentos ministeriales de contratación laboral",
+   "Organismos internacionales dedicados a normalización técnica"
+  ],
+  "c": "A",
+  "j": "Son asociaciones privadas de empresarios que colaboran en la gestión de la Seguridad Social, sin ánimo de lucro, con autorización, dirección y tutela del Ministerio.\n\nNo son departamentos ministeriales. No son sociedades mercantiles, porque no buscan beneficios. Y tampoco organismos internacionales de normalización.",
+  "f": "Art. 80.1, Real Decreto Legislativo 8/2015"
+ },
+ {
+  "id": "q80",
+  "tema": "210",
+  "e": "En la caracterización tradicional del marketing de servicios, ¿a qué se refiere la inseparabilidad?",
+  "o": [
+   "A que el servicio se almacena antes de venderse",
+   "A que se puede evaluar siempre el servicio antes de prestarlo",
+   "A que los servicios son bienes físicamente tangibles",
+   "A que producción y consumo pueden ser simultáneos"
+  ],
+  "c": "D",
+  "j": "Muchos servicios se producen y se consumen a la vez, como un corte de pelo, y el cliente participa en ellos.\n\nNo pueden almacenarse, y eso es la caducidad. No son bienes tangibles. Y resulta difícil evaluarlos antes de recibirlos, precisamente porque son intangibles.",
+  "f": null
+ },
+ {
+  "id": "q81",
+  "tema": "210",
+  "e": "¿Cómo suele ser el mercado potencial en el marketing industrial en comparación con el marketing de consumo?",
+  "o": [
+   "Más amplio y diversificado",
+   "Más dependiente del marketing masivo",
+   "Más superficial y menos especializado",
+   "Más reducido y concentrado"
+  ],
+  "c": "D",
+  "j": "En el marketing industrial hay menos compradores, pero más grandes y concentrados.\n\nUn mercado amplio y diversificado es propio del consumo. No es menos especializado, sino más técnico. Y no depende de la publicidad masiva, sino del trato directo.",
+  "f": null
+ },
+ {
+  "id": "q82",
+  "tema": "211",
+  "e": "¿Qué mide el criterio del payback o plazo de recuperación?",
+  "o": [
+   "El número de años necesarios para duplicar la inversión inicial.",
+   "El flujo de caja total generado en un periodo determinado.",
+   "El tiempo que se tarda en recuperar el desembolso inicial.",
+   "La cantidad de tiempo que transcurre hasta que la inversión recupera su valor, incluyendo ajustes por el coste de oportunidad."
+  ],
+  "c": "C",
+  "j": "El payback mide cuánto tiempo se tarda en recuperar lo desembolsado.\n\nNo es el tiempo para duplicar la inversión. No es una cantidad de dinero, sino un plazo. Y si se ajusta por el coste de oportunidad se trata del payback descontado, una variante de este criterio.",
+  "f": null
+ },
+ {
+  "id": "q83",
+  "tema": "211",
+  "e": "Una empresa dispone de 100.000 euros para un período y tiene proyectos indivisibles que requieren 60.000 euros cada uno. Si no puede obtener financiación adicional, ¿qué restricción existe?",
+  "o": [
+   "Ausencia de limitación financiera",
+   "Indeterminación de la tasa de descuento",
+   "Riesgo de tipo de cambio obligatorio",
+   "Racionamiento o restricción de capital"
+  ],
+  "c": "D",
+  "j": "Con 100.000 € solo cabe un proyecto de 60.000 €: el capital es limitado y hay que elegir. Eso es racionamiento de capital.\n\nSí existe, por tanto, una limitación financiera. Nada indica operaciones en otra moneda. Y la tasa de descuento puede calcularse igualmente.",
+  "f": null
+ },
+ {
+  "id": "q84",
+  "tema": "212",
+  "e": "¿Qué es lo que más valoran los inversores según la teoría de \"pájaro en mano\"?",
+  "o": [
+   "Los dividendos futuros",
+   "La rentabilidad de la empresa a largo plazo",
+   "Los dividendos actuales",
+   "La tasa de reinversión de la empresa"
+  ],
+  "c": "C",
+  "j": "«Más vale pájaro en mano»: los inversores prefieren un dividendo seguro hoy a una ganancia incierta mañana.\n\nLos dividendos futuros, la rentabilidad a largo plazo y la reinversión son promesas con más riesgo, y por eso se valoran menos según esta teoría.",
+  "f": null
+ },
+ {
+  "id": "q85",
+  "tema": "212",
+  "e": "En el modelo clásico de John Lintner, ¿qué comportamiento describe el ajuste de dividendos de las empresas?",
+  "o": [
+   "Modificación aleatoria de la política de dividendos",
+   "Ajuste gradual hacia un dividendo objetivo",
+   "Reparto obligatorio de todos los beneficios del ejercicio",
+   "Reparto idéntico de dividendos en todas las empresas"
+  ],
+  "c": "B",
+  "j": "Lintner observó que las empresas tienen un dividendo objetivo y se acercan a él poco a poco, para no tener que reducirlo después.\n\nNo cambian de forma aleatoria. No están obligadas a repartir todo el beneficio. Y cada empresa tiene su propia política, no una idéntica.",
+  "f": null
+ },
+ {
+  "id": "q86",
+  "tema": "213",
+  "e": "Una entidad en criterio de caja realiza una operación en septiembre de 2025 y nunca llega a cobrarla. ¿Cuándo se devenga el IVA?",
+  "o": [
+   "El 30 de septiembre de 2025",
+   "El 31 de diciembre de 2025",
+   "El 30 de septiembre de 2026",
+   "El 31 de diciembre de 2026"
+  ],
+  "c": "D",
+  "j": "Si no se cobra, el IVA se devenga el 31 de diciembre del año siguiente al de la operación: el de 2026.\n\nEl 30 de septiembre de 2025 sería una fecha propia de la regla general, no de este régimen. El 31 de diciembre de 2025 es del mismo año, no del siguiente. Y no se cuenta un año exacto desde la operación.",
+  "f": "Art. 163 terdecies.Uno, Ley 37/1992"
+ },
+ {
+  "id": "q87",
+  "tema": "213",
+  "e": "De acuerdo con el texto refundido de la Ley Reguladora de las Haciendas Locales, aprobado por el Real Decreto Legislativo 2/2004, de 5 de marzo, ¿qué contribuyentes están exentos del Impuesto sobre Actividades Económicas con carácter general?",
+  "o": [
+   "Todas las sociedades anónimas",
+   "Todas las personas físicas",
+   "Todas las sociedades cotizadas",
+   "Todas las sociedades cooperativas"
+  ],
+  "c": "B",
+  "j": "Las personas físicas están exentas del IAE, residan o no en España.\n\nLas sociedades, anónimas, cotizadas o cooperativas, no lo están por su forma jurídica: solo quedan exentas si su cifra de negocios es inferior a un millón de euros o por otro motivo legal.",
+  "f": "Art. 82.1.c), Real Decreto Legislativo 2/2004"
+ },
+ {
+  "id": "q88",
+  "tema": "214",
+  "e": "Una entidad presenta activo total de 250 y patrimonio neto de 100. Si el ratio de autonomía financiera se define como patrimonio neto/activo total, ¿cuál será tras aportar los socios 50 en efectivo?",
+  "o": [
+   "33,3 %",
+   "40 %",
+   "50 %",
+   "60 %"
+  ],
+  "c": "C",
+  "j": "La aportación suma 50 al activo y al patrimonio neto: 150 / 300 = 50 %.\n\nEl 40 % es el valor antes de aportar. El 33,3 % sale de sumar 50 solo al activo. Y el 60 %, de sumarlos solo al patrimonio neto.",
+  "f": null
+ },
+ {
+  "id": "q89",
+  "tema": "214",
+  "e": "¿En qué consiste el análisis horizontal de estados financieros?",
+  "o": [
+   "Comparar el peso de cada partida sobre un total.",
+   "Comparar una partida entre distintos ejercicios.",
+   "Comparar el beneficio fiscal con la base imponible.",
+   "Comparar partidas de varias empresas en una fecha."
+  ],
+  "c": "B",
+  "j": "El análisis horizontal compara una partida a lo largo de varios ejercicios para ver su evolución.\n\nEl peso de cada partida sobre el total es el análisis vertical. Comparar varias empresas es el sectorial. Y relacionar beneficio y base imponible es un ajuste fiscal.",
+  "f": null
+ },
+ {
+  "id": "q90",
+  "tema": "215",
+  "e": "¿Cuál de los siguientes costes debería excluirse sistemáticamente en una decisión racional basada en costes?",
+  "o": [
+   "Costes directos",
+   "Costes variables",
+   "Costes de oportunidad",
+   "Costes hundidos"
+  ],
+  "c": "D",
+  "j": "Los costes hundidos ya se han pagado y no cambian con la decisión, por lo que hay que ignorarlos.\n\nLos costes directos y los variables suelen cambiar según la alternativa. Y el coste de oportunidad es esencial para comparar opciones.",
+  "f": null
+ },
+ {
+  "id": "q91",
+  "tema": "216",
+  "e": "Los costes indirectos variables se presupuestan a 3 €/hora. Para la actividad real se admiten 600 horas estándar, pero se emplean 650. ¿Cuál es la desviación de eficiencia en indirectos variables?",
+  "o": [
+   "150 € favorable.",
+   "150 € desfavorable.",
+   "1.800 € desfavorable.",
+   "1.950 € favorable."
+  ],
+  "c": "B",
+  "j": "(650 − 600) × 3 = 150 €. Se han usado más horas de las admitidas: es desfavorable.\n\nNo puede ser favorable, porque se ha consumido de más. 1.800 € es el coste de las 600 horas estándar, y 1.950 €, el de las 650 reales; no son la desviación.",
+  "f": null
+ },
+ {
+  "id": "q92",
+  "tema": "216",
+  "e": "En la construcción de indicadores para el CMI, ¿en cuál de los siguientes casos la clasificación de un indicador como “de eficiencia” podría considerarse conceptualmente más discutible?",
+  "o": [
+   "Un indicador que relaciona el coste total de un programa con el número de beneficiarios atendidos.",
+   "Un indicador que mide el porcentaje de objetivos estratégicos alcanzados en un periodo determinado.",
+   "Un indicador que relaciona el tiempo medio de resolución de incidencias con los recursos dedicados al servicio.",
+   "Un indicador que vincula el consumo energético de la planta con el volumen producido en unidades físicas."
+  ],
+  "c": "B",
+  "j": "El porcentaje de objetivos alcanzados mide eficacia: si se logra lo previsto, sin tener en cuenta los medios empleados.\n\nLa eficiencia relaciona resultados y recursos. Es lo que hacen el coste por beneficiario, el tiempo de resolución en relación con los recursos dedicados y el consumo de energía por unidad producida.",
+  "f": null
+ },
+ {
+  "id": "q93",
+  "tema": "217",
+  "e": "Si dos empresas cotizan al mismo precio por acción, pero la primera obtiene el doble de beneficio por acción que la segunda, ¿qué relación guardan sus PER?",
+  "o": [
+   "El primero es el doble del segundo.",
+   "El primero es igual al segundo.",
+   "El segundo es la cuarta parte del primero.",
+   "El primero es la mitad del segundo."
+  ],
+  "c": "D",
+  "j": "PER = precio / beneficio. A igual precio, el doble de beneficio da la mitad de PER.\n\nSería el doble si ganara la mitad, no el doble. Solo serían iguales con el mismo beneficio. Y no hay ninguna relación de cuatro a uno.",
+  "f": null
+ },
+ {
+  "id": "q94",
+  "tema": "217",
+  "e": "Un proyecto de empresa emergente permite aplazar una inversión de expansión hasta comprobar la demanda real. ¿Qué flexibilidad puede valorarse como opción real?",
+  "o": [
+   "Opción de aplazar la expansión.",
+   "Opción de liquidar por obligación.",
+   "Opción de amortizar intereses.",
+   "Opción de repartir dividendos."
+  ],
+  "c": "A",
+  "j": "Esperar a conocer la demanda antes de invertir tiene valor: es la opción de aplazar.\n\nLiquidar por obligación no es elegir. Y amortizar intereses o repartir dividendos son decisiones financieras, no flexibilidad del proyecto.",
+  "f": null
+ },
+ {
+  "id": "q95",
+  "tema": "218",
+  "e": "Una vez implantados los controles y respuestas a un riesgo empresarial, ¿cómo se llama el riesgo que todavía permanece?",
+  "o": [
+   "Riesgo inherente exclusivamente.",
+   "Riesgo transferido íntegramente.",
+   "Riesgo inexistente.",
+   "Riesgo residual."
+  ],
+  "c": "D",
+  "j": "El riesgo residual es el que queda después de aplicar los controles.\n\nEl inherente es el que existía antes de actuar. Un riesgo transferido lo asume otro, y casi nunca del todo. Y decir que no existe sería falso: siempre queda algo.",
+  "f": null
+ },
+ {
+  "id": "q96",
+  "tema": "219",
+  "e": "¿Qué cualidad debe tener la información para permitir su seguimiento a lo largo del tiempo?",
+  "o": [
+   "Consistencia lógica",
+   "Precisión matemática",
+   "Trazabilidad",
+   "Integridad semántica"
+  ],
+  "c": "C",
+  "j": "La trazabilidad permite reconstruir el recorrido de un dato: su origen, sus cambios y quién lo modificó a lo largo del tiempo.\n\nLa consistencia lógica evita contradicciones, la precisión mide la exactitud y la integridad semántica preserva el significado, pero ninguna permite por sí sola seguir su historia.",
+  "f": null
+ },
+ {
+  "id": "q97",
+  "tema": "219",
+  "e": "¿Qué riesgo específico puede surgir cuando múltiples equipos analizan datos sin una supervisión centralizada?",
+  "o": [
+   "Generación de conclusiones contradictorias",
+   "Fallo en la recopilación de metadatos",
+   "Saturación del canal de comunicación interna",
+   "Exceso de almacenamiento redundante"
+  ],
+  "c": "A",
+  "j": "Sin definiciones ni criterios comunes, cada equipo puede calcular de forma distinta el mismo indicador y llegar a conclusiones contradictorias. Por eso se necesita gobierno del dato.\n\nLos fallos en metadatos, la saturación de la comunicación y el almacenamiento redundante pueden darse, pero no son el riesgo específico de analizar sin supervisión central.",
+  "f": null
+ },
+ {
+  "id": "q98",
+  "tema": "220",
+  "e": "Una red IoT de gran densidad funciona con equipos sensores de distintos fabricantes que utilizan formatos de datos incompatibles. ¿Qué problema persiste aunque exista cobertura 5G suficiente?",
+  "o": [
+   "La falta de ancho de banda de toda red móvil.",
+   "La inexistencia universal de direcciones IP.",
+   "La falta de interoperabilidad entre los dispositivos.",
+   "La obligación de utilizar exclusivamente cables físicos."
+  ],
+  "c": "C",
+  "j": "Aunque la red funcione, los equipos no se entienden porque usan formatos distintos: es un problema de interoperabilidad, que se resuelve con estándares comunes.\n\nEl enunciado indica que la cobertura 5G es suficiente, las direcciones IP existen y no hay obligación de emplear cables.",
+  "f": null
+ },
+ {
+  "id": "q99",
+  "tema": "220",
+  "e": "¿Qué porcentaje del volumen de negocio anual mundial puede alcanzar una sanción por infracción grave según el Reglamento (UE) 2022/2065 del Parlamento Europeo y del Consejo, de 19 de octubre de 2022, de Servicios Digitales?",
+  "o": [
+   "3 %",
+   "6 %",
+   "8 %",
+   "10 %"
+  ],
+  "c": "B",
+  "j": "El importe máximo de las multas por incumplir una obligación del Reglamento de Servicios Digitales es el 6 % del volumen de negocio anual mundial del ejercicio anterior.\n\nEl 3 % y el 8 % no son el límite previsto, y el 10 % corresponde al Reglamento de Mercados Digitales, no a este.",
+  "f": "Art. 52.3, Reglamento (UE) 2022/2065"
+ },
+ {
+  "id": "q100",
+  "tema": "221",
+  "e": "¿Por qué la innovación disruptiva suele iniciarse en nichos de mercado desatendidos o poco rentables?",
+  "o": [
+   "Porque los consumidores de los mercados principales rechazan sistemáticamente cualquier innovación que no esté completamente madura.",
+   "Porque las tecnologías emergentes solo pueden desplegarse inicialmente en mercados pequeños con menos exigencias funcionales.",
+   "Porque los marcos regulatorios limitan la entrada directa en los mercados principales, obligando a los innovadores a operar en segmentos secundarios.",
+   "Porque las empresas líderes no consideran atractivos esos segmentos por sus bajos márgenes."
+  ],
+  "c": "D",
+  "j": "Las empresas líderes prefieren los segmentos más rentables y dejan libres los de bajo margen. Ahí el recién llegado puede crecer sin que le respondan.\n\nNo es que la tecnología solo funcione en mercados pequeños. La regulación no suele ser el motivo. Y los clientes principales no rechazan cualquier innovación: simplemente, al principio la nueva opción no cubre lo que ellos piden.",
+  "f": null
+ },
+ {
+  "id": "q101",
+  "tema": "221",
+  "e": "Una red empresarial pasa de contactos informales a contar con entidad coordinadora, estrategia acordada y proyectos conjuntos. ¿Qué proceso está experimentando?",
+  "o": [
+   "Destrucción de su especialización sectorial.",
+   "Formalización y estructuración del clúster.",
+   "Conversión automática en un monopolio.",
+   "Pérdida total de relaciones de cooperación."
+  ],
+  "c": "B",
+  "j": "Contar con entidad coordinadora, estrategia compartida y proyectos conjuntos convierte una red informal en un clúster formalizado, con gobernanza.\n\nLa especialización no se destruye, las empresas siguen siendo independientes, por lo que no hay monopolio, y la cooperación aumenta en lugar de perderse.",
+  "f": null
+ },
+ {
+  "id": "q102",
+  "tema": "222",
+  "e": "Una empresa puede comprar un componente equivalente de dos mercados. A tiene precio de 100 € y arancel del 15 %; B cuesta 112 € sin arancel. Sin otros gastos, ¿qué opción tiene menor coste?",
+  "o": [
+   "A, por 3 €.",
+   "B, por 3 €.",
+   "A, por 12 €.",
+   "B, por 15 €."
+  ],
+  "c": "B",
+  "j": "A cuesta 100 + 15 % = 115 €; B cuesta 112 € sin arancel. B es más barata por 115 − 112 = 3 €.\n\nA no es la más barata una vez sumado el arancel, y 12 € y 15 € son la diferencia de precio inicial y el arancel, no la diferencia de coste final.",
+  "f": null
+ },
+ {
+  "id": "q103",
+  "tema": "222",
+  "e": "Dentro de la gestión legal de una empresa globalizada, ¿qué figura es responsable de asegurar el cumplimiento de las normativas locales e internacionales?",
+  "o": [
+   "Financial Risk Manager.",
+   "Gerente de Sostenibilidad.",
+   "Compliance Officer.",
+   "Director de Operaciones Internacionales."
+  ],
+  "c": "C",
+  "j": "El Compliance Officer se encarga de que la empresa cumpla las normas locales e internacionales y de prevenir incumplimientos.\n\nEl Financial Risk Manager gestiona riesgos financieros, el gerente de sostenibilidad los aspectos ambientales y sociales y el director de operaciones la actividad productiva y logística.",
+  "f": null
+ },
+ {
+  "id": "q104",
+  "tema": "223",
+  "e": "Una empresa tiene sistemas separados para compras y almacén y debe registrar dos veces cada recepción. ¿Qué característica de un ERP integrado reduce este problema?",
+  "o": [
+   "La utilización de bases de datos incompatibles por departamento.",
+   "La duplicación de registros en los diferentes módulos.",
+   "El uso compartido de datos entre módulos de gestión.",
+   "La necesidad de aprobación manual de toda consulta de inventario."
+  ],
+  "c": "C",
+  "j": "Un ERP integrado comparte los datos entre módulos: la recepción se registra una vez y sirve a compras y almacén.\n\nLas bases incompatibles y la duplicación de registros son la causa del problema, y la aprobación manual de cada consulta añade trabajo.",
+  "f": null
+ },
+ {
+  "id": "q105",
+  "tema": "223",
+  "e": "¿Qué implicación tiene la estrategia de liderazgo en costes sobre la amenaza de productos sustitutivos, según el análisis de Porter?",
+  "o": [
+   "Aumenta dicha amenaza, al incentivar el lanzamiento de productos diferenciados.",
+   "La mantiene estable, ya que el enfoque se centra exclusivamente en eficiencia interna.",
+   "Puede disminuirla, al ser más difícil justificar el cambio a un producto más caro.",
+   "No afecta a la amenaza, ya que los sustitutos son inevitables en cualquier sector."
+  ],
+  "c": "C",
+  "j": "Con un precio ya competitivo, el cliente tiene menos motivos para pasarse a un sustituto más caro.\n\nEl liderazgo en costes no impulsa productos diferenciados, sí tiene efectos sobre el mercado y no solo internos, y aunque haya sustitutos en muchos sectores su atractivo depende de la relación entre precio y prestaciones.",
+  "f": null
+ },
+ {
+  "id": "q106",
+  "tema": "224",
+  "e": "Una gran empresa y una pyme soportan 100.000 € de costes fijos administrativos similares y producen, respectivamente, 100.000 y 10.000 unidades. ¿Cuánto mayor es el coste fijo por unidad de la pyme?",
+  "o": [
+   "1 €",
+   "5 €",
+   "9 €",
+   "10 €"
+  ],
+  "c": "C",
+  "j": "Gran empresa: 100.000/100.000 = 1 € por unidad. Pyme: 100.000/10.000 = 10 €. Diferencia: 10 − 1 = 9 €.\n\n10 € es el coste unitario de la pyme y 1 € el de la gran empresa, no la diferencia; 5 € no resulta de la operación.",
+  "f": null
+ },
+ {
+  "id": "q107",
+  "tema": "224",
+  "e": "En un análisis PESTEL del emprendimiento, ¿qué factor se clasifica en la dimensión sociocultural?",
+  "o": [
+   "La tasa de inflación interanual.",
+   "El tipo aplicable del impuesto de sociedades.",
+   "La evolución del rendimiento de los microprocesadores.",
+   "La actitud cultural ante el riesgo empresarial."
+  ],
+  "c": "D",
+  "j": "La actitud de la sociedad ante el riesgo y el fracaso es un factor sociocultural que influye en cuántas personas emprenden.\n\nLa inflación es un factor económico, el tipo del impuesto de sociedades es político o legal y el rendimiento de los microprocesadores, tecnológico.",
+  "f": null
+ },
+ {
+  "id": "q108",
+  "tema": "225",
+  "e": "¿Cuándo se puede nombrar una administración concursal dual?",
+  "o": [
+   "Cuando concurra causa de utilidad pública.",
+   "Cuando concurra causa de interés público superior.",
+   "Cuando concurra causa de interés público.",
+   "Cuando concurra causa de interés general."
+  ],
+  "c": "C",
+  "j": "La ley permite nombrar un segundo administrador concursal, que ha de ser una Administración o entidad pública acreedora, cuando concurra causa de interés público.\n\nLas expresiones «utilidad pública», «interés general» o «interés público superior» no son las que emplea el precepto.",
+  "f": "Art. 58.1, texto refundido de la Ley Concursal"
+ },
+ {
+  "id": "q109",
+  "tema": "225",
+  "e": "¿Cuáles son los órganos que intervienen en el concurso de acreedores según el Real Decreto Legislativo 1/2020, de 5 de mayo, por el que se aprueba el texto refundido de la Ley Concursal?",
+  "o": [
+   "El juez y la administración concursal.",
+   "El juez y la administración pública.",
+   "El juez y los socios de la empresa.",
+   "Los acreedores y la administración pública."
+  ],
+  "c": "A",
+  "j": "Los órganos del concurso son el juez, que lo dirige y resuelve, y la administración concursal, que gestiona o interviene el patrimonio.\n\nLa Administración pública, los socios y los acreedores pueden ser interesados o partes, pero no son órganos que intervienen siempre en el concurso.",
+  "f": null
+ },
+ {
+  "id": "q110",
+  "tema": "226",
+  "e": "Según el texto refundido de la Ley del Estatuto Básico del Empleado Público, aprobado por el Real Decreto Legislativo 5/2015, de 30 de octubre, ¿dentro de qué plazo improrrogable debe ejecutarse una Oferta de Empleo Público o instrumento similar?",
+  "o": [
+   "Un año.",
+   "Dos años.",
+   "Tres años.",
+   "Cinco años."
+  ],
+  "c": "C",
+  "j": "La ejecución de la oferta de empleo público o instrumento similar debe desarrollarse dentro del plazo improrrogable de tres años.\n\nUno, dos y cinco años no son el plazo que fija la norma; la periodicidad anual se refiere a la aprobación de la oferta, no a su ejecución.",
+  "f": "Art. 70.1, texto refundido del Estatuto Básico del Empleado Público (RDLeg 5/2015)"
+ },
+ {
+  "id": "q111",
+  "tema": "226",
+  "e": "Una estrategia de servicio establece alcanzar respuesta en plazo al 90 % de expedientes. Si se respondieron en plazo 810 de 1.000, ¿cuánto falta para alcanzar la meta?",
+  "o": [
+   "9 puntos porcentuales.",
+   "10 puntos porcentuales.",
+   "19 puntos porcentuales.",
+   "21 puntos porcentuales."
+  ],
+  "c": "A",
+  "j": "Resultado actual: 810/1.000 = 81 %. Meta: 90 %. Diferencia: 90 − 81 = 9 puntos porcentuales.\n\n19 es lo que falta para el 100 %, no para la meta, y 10 y 21 no resultan de la operación.",
+  "f": null
+ },
+ {
+  "id": "q112",
+  "tema": "227",
+  "e": "Qué campañas institucionales de publicidad y de comunicación no se podrán promover o contratar, a tenor de la Ley 29/2005, de 29 de diciembre, de Publicidad y Comunicación Institucional:",
+  "o": [
+   "Apoyar a sectores económicos españoles en el exterior",
+   "Difundir ofertas de empleo público que por su importancia e interés así lo aconsejen",
+   "Promover la difusión y conocimiento de los valores y principios constitucionales",
+   "Destacar los logros de gestión de la entidad promotora"
+  ],
+  "c": "D",
+  "j": "La ley prohíbe las campañas que tengan como finalidad destacar los logros de gestión o los objetivos alcanzados por quien las promueve.\n\nApoyar a sectores económicos españoles en el exterior, difundir ofertas de empleo público y dar a conocer los valores y principios constitucionales son objetivos permitidos.",
+  "f": "Arts. 3 y 4.1.a), Ley 29/2005"
+ },
+ {
+  "id": "q113",
+  "tema": "227",
+  "e": "¿Hacia qué tipo de planificación presupuestaria pretende avanzar la reforma de gestión pública del componente 11 del PRTR, según su documento de adenda de 2023?",
+  "o": [
+   "Una planificación por objetivos y de carácter plurianual.",
+   "Una planificación limitada a partidas de gasto mensual.",
+   "Una planificación sin seguimiento de resultados.",
+   "Una planificación exclusivamente centrada en ingresos corrientes."
+  ],
+  "c": "A",
+  "j": "La reforma pretende pasar a una planificación presupuestaria por objetivos y plurianual, que vincule el gasto con los resultados de las políticas.\n\nLimitarse a partidas mensuales es una visión a corto plazo, prescindir del seguimiento impide evaluar y centrarse solo en ingresos corrientes deja fuera las políticas de gasto.",
+  "f": null
+ },
+ {
+  "id": "q114",
+  "tema": "228",
+  "e": "Conforme al Reglamento eIDAS, ¿qué presume jurídicamente un sello electrónico cualificado respecto a los datos a los que está vinculado?",
+  "o": [
+   "La autorización previa para divulgar el contenido de los datos.",
+   "La integridad de los datos y la corrección de su origen.",
+   "La veracidad material de todas las afirmaciones contenidas.",
+   "La confidencialidad del contenido frente a cualquier tercero."
+  ],
+  "c": "B",
+  "j": "El sello electrónico cualificado disfruta de la presunción de integridad de los datos y de la corrección de su origen.\n\nNo autoriza a divulgar el contenido, no garantiza que lo afirmado sea verdad ni impide que un tercero lo lea: la confidencialidad exige otras medidas, como el cifrado.",
+  "f": "Art. 35.2, Reglamento (UE) n.º 910/2014 (eIDAS)"
+ },
+ {
+  "id": "q115",
+  "tema": "228",
+  "e": "Según la Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas, además de las entradas de documentos, ¿qué puede anotarse con carácter potestativo en el Registro Electrónico General?",
+  "o": [
+   "Las reuniones de los órganos colegiados sin contenido documental.",
+   "La totalidad de las comunicaciones verbales entre empleados públicos.",
+   "La salida de documentos oficiales a otros órganos o particulares.",
+   "Los proyectos de documentos que aún no se han emitido."
+  ],
+  "c": "C",
+  "j": "El registro anota obligatoriamente la entrada de documentos y permite anotar también la salida de los documentos oficiales dirigidos a otros órganos o particulares.\n\nLas comunicaciones verbales, las reuniones sin contenido documental y los proyectos aún no emitidos no son documentos que se registren.",
+  "f": "Art. 16.1, Ley 39/2015"
+ },
+ {
+  "id": "q116",
+  "tema": "229",
+  "e": "¿Qué son los metadatos según la Ley 37/2007, de 16 de noviembre, sobre reutilización de la información del sector público?",
+  "o": [
+   "Listados de contraseñas de acceso",
+   "Documentos jurídicos que autorizan la reutilización de datos",
+   "Datos que describen otros datos",
+   "Códigos de acceso a servidores públicos"
+  ],
+  "c": "C",
+  "j": "Los metadatos son datos que describen otros datos: título, autor, fecha, formato o condiciones de uso. Facilitan localizarlos y reutilizarlos.\n\nNo son autorizaciones jurídicas, ni contraseñas, ni códigos de acceso a servidores.",
+  "f": "Ley 37/2007"
+ },
+ {
+  "id": "q117",
+  "tema": "229",
+  "e": "Según la Ley 37/2007, de 16 de noviembre, sobre reutilización de la información del sector público, ¿qué mecanismo debe emplearse para ofrecer datos dinámicos para su reutilización cuando resulte pertinente la transferencia de grandes conjuntos?",
+  "o": [
+   "Una solicitud escrita para cada registro individual.",
+   "Un fichero escaneado que exija reconocimiento óptico.",
+   "Una descarga masiva, además de API adecuadas.",
+   "Una entrega periódica únicamente en soporte físico."
+  ],
+  "c": "C",
+  "j": "Los datos dinámicos se ofrecen a través de API adecuadas y, cuando proceda, también en forma de descarga masiva.\n\nPedir cada registro por escrito, entregar escaneados o usar solo un soporte físico impediría el tratamiento automático y la actualización inmediata.",
+  "f": "Art. 5.4, Ley 37/2007"
+ },
+ {
+  "id": "q118",
+  "tema": "230",
+  "e": "¿Cuál de los siguientes límites al derecho de acceso a la información se encuentra expresamente recogido en la Ley 19/2013, de 9 de diciembre, de transparencia, acceso a la información pública y buen gobierno?",
+  "o": [
+   "La confidencialidad en el proceso de toma de decisiones",
+   "La protección de relaciones institucionales entre ayuntamientos",
+   "El interés del partido político gobernante",
+   "La necesidad de proteger la productividad administrativa"
+  ],
+  "c": "A",
+  "j": "La ley permite limitar el acceso cuando perjudique la garantía de la confidencialidad o el secreto requerido en procesos de toma de decisión.\n\nEl interés de un partido, las relaciones entre ayuntamientos y la productividad administrativa no figuran en la lista de límites.",
+  "f": "Art. 14.1.k), Ley 19/2013"
+ },
+ {
+  "id": "q119",
+  "tema": "230",
+  "e": "¿Qué diferencia al Código de Buen Gobierno del Sistema de Integridad de la AGE del régimen sancionador legal?",
+  "o": [
+   "Ofrece pautas y valores éticos de conducta para altos cargos.",
+   "Determina por sí mismo la pérdida de derechos políticos.",
+   "Establece nuevas sanciones penales mediante instrucciones internas.",
+   "Sustituye automáticamente las causas legales de incompatibilidad."
+  ],
+  "c": "A",
+  "j": "El Código de Buen Gobierno orienta la conducta de los altos cargos con valores y pautas éticas; no castiga.\n\nUna instrucción interna no puede crear sanciones penales, el código no priva de derechos políticos y no sustituye a las incompatibilidades que fija la ley.",
+  "f": null
  }
-];
+]; // dos por tema; las 10 primeras son las del primer test
+const VIDEO = {};
 const LETRA = ['A', 'B', 'C', 'D'];
-const MAX = 10;
-const MINUTOS = 10;
-const NRES = 2; // preguntas de reserva en el simulacro de muestra
+const MAX = 10; // test inicial, y mínimo al que se completa un test de pocos temas
 
-// Publicadas por tema el 30/12/2026. Actualizar al cargar preguntas nuevas.
+// Publicadas por tema el 02/01/2027. Actualizar al cargar preguntas nuevas.
 const PUBLICADAS = {
-  1: [99, 85, 68, 49, 67, 69, 57, 39, 51, 52, 44, 88, 67, 47, 106, 115, 61, 58, 75, 102, 77, 88, 105, 82, 49, 104, 82, 120, 71, 62],
-  2: [56, 62, 105, 60, 76, 46, 86, 105, 104, 59, 54, 59, 95, 84, 81, 87, 95, 137, 84, 75, 45, 99, 73, 66, 68, 100, 60, 53, 49, 54]
+  1: [109, 131, 77, 57, 78, 80, 67, 52, 61, 62, 64, 113, 115, 85, 125, 124, 71, 117, 76, 126, 90, 110, 115, 125, 65, 133, 83, 130, 81, 96],
+  2: [68, 75, 115, 70, 107, 58, 98, 124, 129, 71, 65, 69, 120, 94, 91, 98, 104, 148, 93, 97, 105, 115, 83, 75, 77, 111, 71, 63, 78, 65]
 };
 
 // ---------- servidor de mentira ----------
@@ -1556,7 +3096,7 @@ function crearServidor() {
     temas.push({ codigo: String(c), bloque: b, preguntas: n, r, v: r, a: Math.round(r * (12 + (c * 53 + 17) % 83) / 100) });
   }));
   const tema = (c) => temas.find((t) => t.codigo === c);
-  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0 }]));
+  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false }]));
   const tests = new Map();
   let serie = 0;
   const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
@@ -1572,6 +3112,7 @@ function crearServidor() {
       ...extra
     };
     tests.set(id, t);
+    qs.forEach((q) => { ficha.get(q.id).vista = true; });
     return t;
   }
 
@@ -1654,21 +3195,55 @@ function crearServidor() {
   const buscar = (id) => { const t = tests.get(id); if (!t) throw new Error('test desconocido'); return t; };
   const pausa = () => new Promise((r) => setTimeout(r, 120));
 
-  function crear({ modalidad, temas: pedidos, numero }) {
+  const mezcla = (v) => { const a = [...v]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  // Las que aún no te han salido, primero.
+  const sinVer = (v) => [...v.filter((x) => !x.vista), ...v.filter((x) => x.vista)];
+
+  function crear({ modalidad, temas: pedidos, numero, primera }) {
     const pide = new Set(pedidos || []);
-    const f = [...ficha.values()];
+    const f = mezcla(ficha.values());
     const esta = (x) => !pide.size || pide.has(x.q.tema);
+    const cuantas = numero || MAX;
     let fs;
-    if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
+    if (primera) fs = BANCO.slice(0, MAX).map((q) => ficha.get(q.id));
+    else if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
     else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
-    else fs = [...f.filter(esta), ...f.filter((x) => !esta(x))]; // primero los temas pedidos
-    fs = fs.slice(0, Math.min(MAX, numero || MAX));
+    else {
+      fs = f.filter(esta);
+      if (modalidad === 'nuevas') fs = sinVer(fs);
+      // Con pocos temas se completa hasta 10 con otros, antes los del mismo bloque.
+      const falta = Math.min(MAX, cuantas) - fs.length;
+      if (falta > 0) {
+        const bloques = new Set([...pide].map((c) => c[0]));
+        const resto = sinVer(f.filter((x) => !esta(x)));
+        fs = [...fs, ...[...resto.filter((x) => bloques.has(x.q.tema[0])), ...resto.filter((x) => !bloques.has(x.q.tema[0]))].slice(0, falta)];
+      }
+    }
+    fs = fs.slice(0, cuantas);
     const repaso = modalidad && modalidad !== 'ordinario';
     const t = nuevo(fs.map((x) => x.q), {});
     if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
-    const otros = fs.some((x) => !esta(x));
-    return { test: publica(t), recortado: numero > fs.length, otros };
+    return { test: publica(t), recortado: cuantas > fs.length, otros: fs.some((x) => !esta(x)) };
   }
+
+  const SIMULACROS = [
+    { codigo: 'COMPLETO', nombre: 'Simulacro completo', descripcion: 'Como el examen: 110 preguntas de los 60 temas, en el orden del programa.', numero_preguntas: 100, preguntas_reserva: 10, tiempo_segundos: 7200 },
+    { codigo: 'CORTO', nombre: 'Simulacro corto', descripcion: 'Para ver cómo funciona en unos minutos. Solo está en la versión de prueba.', numero_preguntas: 8, preguntas_reserva: 2, tiempo_segundos: 600 }
+  ].map((s) => ({ ...s, puntuacion_maxima: 20, distribucion: [1, 2].map((b) => ({ bloque: String(b), preguntas: s.numero_preguntas / 2 })), disponible: true, permite_sin_cronometro: true }));
+
+  // La mitad de cada bloque, repartida entre todos los temas que quepan y en el orden del programa.
+  function preguntasDe(s) {
+    const ordinarias = [], sobran = [];
+    ['1', '2'].forEach((b) => {
+      const vistos = new Set(), una = [], otra = [];
+      mezcla(BANCO.filter((q) => q.tema[0] === b)).forEach((q) => { (vistos.has(q.tema) ? otra : una).push(q); vistos.add(q.tema); });
+      const todas = [...una, ...otra], n = s.numero_preguntas / 2;
+      ordinarias.push(...todas.slice(0, n).sort((x, y) => x.tema - y.tema));
+      sobran.push(...todas.slice(n, n + s.preguntas_reserva / 2));
+    });
+    return [...ordinarias, ...sobran];
+  }
+  const avisos = [];
 
   return {
     enCurso, publica, terminados,
@@ -1722,7 +3297,11 @@ function crearServidor() {
         };
       },
       repasar: async ({ temas: ts, numero }) => crear({ modalidad: 'errores', temas: ts, numero }).test,
-      async incidencia() { throw new Error('no disponible en la demo'); },
+      async incidencia({ testId, preguntaId, motivo, comentario }) {
+        await pausa();
+        const q = buscar(testId).preguntas.find((p) => p.id === preguntaId)._q;
+        avisos.unshift({ tema: q.tema, enunciado: q.e, estado: 'pendiente', tipo: motivo, comentario, fecha_creacion: new Date().toISOString() });
+      },
       async historial({ filtro }) { return { tests: lista().filter((t) => filtro === 'todos' || t.estado === filtro).map((t) => ({ ...publica(t), respondidas: t.preguntas.filter((p) => p.respuesta != null).length })), offset: 0, limite: 20, hay_mas: false }; },
       async progreso() {
         const v = notas();
@@ -1732,25 +3311,25 @@ function crearServidor() {
           evolucion: v.map((n, k) => ({ fecha: hace(v.length - 1 - k, 12).toISOString().slice(0, 10), nota_media: n })),
           temas: temas.map((t) => ({ tema: t.codigo, nombre: 'Bloque ' + t.bloque, preguntas_disponibles: t.preguntas, preguntas_publicadas_respondidas: t.v, porcentaje_aciertos: dominio(t), intentos: t.r })),
           historial: { ...(await this.historial({ filtro: 'todos' })), filtro: 'todos' },
-          incidencias: []
+          incidencias: avisos.slice()
         };
       },
       async simulacros() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, distribucion: [{ bloque: '1', preguntas: 4 }, { bloque: '2', preguntas: 4 }], disponible: true, permite_sin_cronometro: true }]
+          simulacros: SIMULACROS
         };
       },
-      async crearSimulacro({ cronometro }) {
+      async crearSimulacro({ codigo, cronometro }) {
         await pausa();
-        const orden = [6, 3, 9, 1, 4, 5, 0, 7, 8, 2]; // otro orden que el test normal: 4 de cada bloque y 2 de reserva
-        const seg = MINUTOS * 60;
-        const t = nuevo(orden.map((i) => BANCO[i]), {
-          es_simulacro: true, numero_ordinarias: MAX - NRES, numero_reserva: NRES, configuracion: { puntuacion_maxima: 20 },
-          fecha_limite: cronometro ? new Date(Date.now() + seg * 1000).toISOString() : null, _fin: cronometro ? Date.now() + seg * 1000 : null
+        const s = SIMULACROS.find((x) => x.codigo === codigo) || SIMULACROS[0];
+        const ms = s.tiempo_segundos * 1000;
+        const t = nuevo(preguntasDe(s), {
+          es_simulacro: true, numero_ordinarias: s.numero_preguntas, numero_reserva: s.preguntas_reserva, configuracion: { puntuacion_maxima: 20 },
+          fecha_limite: cronometro ? new Date(Date.now() + ms).toISOString() : null, _fin: cronometro ? Date.now() + ms : null
         });
-        t.preguntas.slice(-NRES).forEach((p) => { p.es_reserva = true; p.computable = false; });
+        t.preguntas.slice(-s.preguntas_reserva).forEach((p) => { p.es_reserva = true; p.computable = false; });
         return publica(t);
       }
     }
@@ -1759,11 +3338,11 @@ function crearServidor() {
 
 // ---------- pantallas reales con los textos que en una demo serían falsos cambiados ----------
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
-  htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
+  htmlGuardado() { return 'Versión de prueba: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace('<dd>Todos los tuyos</dd>', '<dd>Una muestra de los dos bloques</dd>'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>'); }
   // En la demo no hay preparador que reciba avisos.
-  htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }
+  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Hemos recibido tu aviso y lo revisará un preparador.', 'En la versión de prueba los avisos no se envían. En la herramienta, lo revisa un preparador.'); }
 }
 class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
@@ -1777,6 +3356,7 @@ if (!customElements.get('pantallas-ie-demo')) customElements.define('pantallas-i
 if (!customElements.get('panel-opositor-demo')) customElements.define('panel-opositor-demo', PanelDemo);
 
 // ---------- marco de la demo ----------
+const AVISO = 'Versión de prueba con preguntas reales. Tu progreso se borra al cerrar la página.';
 const PASOS = [
   ['medida', 'Tests a tu medida', 'Eliges los temas, cuántas preguntas y de qué tipo.'],
   ['nota', 'Nota con los fallos descontados', 'Cada error resta un tercio de acierto.'],
@@ -1796,8 +3376,12 @@ button,a.b{font:inherit;font-weight:600;cursor:pointer;min-height:48px;border-ra
 button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2px}
 .prim{background:#A8454A;color:#fff}.prim:hover{background:#7E3236}
 .sec{background:transparent;color:inherit;border:1px solid currentColor}
+.vid{background:#1F2328;color:#FAF8F5;padding:28px 0 36px}
+.vid h1{font-size:40px}.vid .cab>div:first-child{gap:8px}
+.vid video{display:block;width:100%;max-width:calc((100vh - 290px)*16/9);min-width:min(100%,560px);aspect-ratio:16/9;margin:24px auto 0;border-radius:12px;background:#FAF8F5}
+.vid video.alto{width:auto;min-width:0;max-width:100%;height:min(78vh,720px);aspect-ratio:9/16;margin-top:16px}
 .intro{background:#1F2328;color:#FAF8F5;padding:48px 0 40px}
-.intro button:focus-visible,.fin a:focus-visible,.fin button:focus-visible{outline-color:#F0A9AB}
+.intro button:focus-visible,.vid button:focus-visible,.fin a:focus-visible,.fin button:focus-visible{outline-color:#F0A9AB}
 .cab{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-end;justify-content:space-between}
 .cab>div:first-child{flex:1 1 480px;display:flex;flex-direction:column;gap:14px}
 .sub{font-size:18px;color:#C9CDD3;max-width:620px}
@@ -1818,6 +3402,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .fin p{color:#C9CDD3;margin-top:8px;text-wrap:pretty}
 @container (min-width:1000px){.fin p{white-space:nowrap}}
 @container (max-width:760px){
+  .vid{padding:20px 0 24px}.vid h1{font-size:26px}.vid .sub{font-size:15px}.vid .cab{gap:14px}.vid .cab>div:first-child{flex-basis:100%}
   .w{padding:0 16px}h1{font-size:36px}.intro{padding:32px 0 28px}
   .pasos{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:24px}
   .paso{padding:12px 14px}.paso b{font-size:15px}.paso small{font-size:13px}
@@ -1844,15 +3429,20 @@ class DemoTestsIE extends HTMLElement {
     this.ejemplo = this.contado;
     this.acabado = this.contado.id;
     this.shadowRoot.innerHTML = `<style>${CSS_DEMO}</style>
+      <section class="vid" id="vid" aria-labelledby="t-vid" hidden><div class="w">
+        <div class="cab"><div><h1 class="serif" id="t-vid">Así es la herramienta de tests</h1><p class="sub">Mira cómo funciona y, al terminar, pruébala entera.</p></div>
+          <div class="acc"><button class="prim" id="saltar">Saltar y probarla ya</button></div></div>
+        <video id="video" muted playsinline controls preload="auto" aria-label="Vídeo de presentación de la herramienta, sin sonido"></video>
+      </div></section>
       <header class="intro" id="intro"><div class="w">
         <div class="cab"><div><h1 class="serif">Prueba la herramienta de tests</h1>
-          <p class="sub">Responde 10 preguntas reales y mira tu nota, por qué has fallado y cómo queda tu mapa del temario. Sin registrarte.</p></div>
-          <div class="acc"><button class="prim" id="empezar">Empezar el test</button></div></div>
+          <p class="sub">Es la herramienta completa, con ${BANCO.length} preguntas reales: dos de cada uno de los 60 temas. Haz todos los tests que quieras, sin registrarte.</p></div>
+          <div class="acc"><button class="prim" id="empezar">Empezar el test</button><button class="sec" id="otravez">Ver el vídeo</button></div></div>
         <ul class="pasos">${PASOS.map(([id, t, d]) => `<li><button class="paso" data-paso="${id}"><b>${t}</b><small>${d}</small><i></i></button></li>`).join('')}</ul>
       </div></header>
       <div class="tira" id="tira" hidden><div class="w"><span id="aviso" role="status"></span><button id="volver">Ver todo lo que puedes probar</button></div></div>
       <main class="zona" id="zona"><panel-opositor-demo id="panel"></panel-opositor-demo><pantallas-ie-demo id="pant" hidden></pantallas-ie-demo></main>
-      <footer class="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas de los 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
+      <footer class="fin" id="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas de los 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
         <div class="acc"><a class="b prim" id="enlace" target="_top">Ir a ingenierosdelestado.es</a></div></div></footer>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     this.$ = $;
@@ -1860,7 +3450,7 @@ class DemoTestsIE extends HTMLElement {
     this.ctrl = crearControlador($('pant'), this.srv.api, {
       salir: () => this.inicio(true), tests: () => this.inicio(true), simulacros: () => this.verSimulacros()
     });
-    $('empezar').addEventListener('click', () => { const c = this.srv.enCurso(); if (c) this.seguir(c.id); else this.crear({ numero: MAX }); });
+    $('empezar').addEventListener('click', () => { const c = this.srv.enCurso(); if (c) this.seguir(c.id); else { this.crear({ numero: MAX, primera: !this.empezado }); this.empezado = true; } });
     $('volver').addEventListener('click', () => this.inicio(false));
     this.shadowRoot.querySelectorAll('[data-paso]').forEach((b) => b.addEventListener('click', () => this.paso(b.dataset.paso)));
     $('panel').addEventListener('accion', (e) => { e.stopPropagation(); this.accionPanel(e.detail); });
@@ -1869,7 +3459,41 @@ class DemoTestsIE extends HTMLElement {
       if (e.detail.tipo === 'repasar') $('aviso').textContent = 'Las que aciertes ahora pasarán de «Fallada» a «Acertada» en tu lista de errores.';
       Promise.resolve(this.ctrl.accion(e)).then(() => this.revisarPaso());
     });
+    $('saltar').addEventListener('click', () => this.cerrarVideo());
+    $('otravez').addEventListener('click', () => { this.verVideo(true); this.subir(this); });
+    $('video').addEventListener('ended', () => this.cerrarVideo());
+    $('video').addEventListener('error', () => this.cerrarVideo());
     this.inicio(false, true);
+    this.verVideo();
+  }
+  disconnectedCallback() { const v = this.$ && this.$('video'); if (v) v.pause(); }
+
+  // ---------- vídeo de entrada ----------
+  fuente(nombre) { return this.getAttribute(nombre) || VIDEO[nombre] || ''; }
+  verVideo(pedido) {
+    const { $ } = this;
+    const movil = (this.clientWidth || window.innerWidth) <= 760;
+    const src = (movil && this.fuente('video-movil')) || this.fuente('video');
+    $('otravez').hidden = !src;
+    if (!src) return;
+    const v = $('video');
+    v.classList.toggle('alto', movil && Boolean(this.fuente('video-movil')));
+    const portada = (movil && this.fuente('portada-movil')) || this.fuente('portada');
+    if (portada) v.poster = portada;
+    v.muted = true; // sin sonido, el navegador lo deja arrancar solo
+    if (v.getAttribute('src') !== src) v.src = src; else v.currentTime = 0;
+    this.conVideo(true);
+    // Quien pide menos movimiento lo pone en marcha con el botón del vídeo.
+    if (pedido || !matchMedia('(prefers-reduced-motion: reduce)').matches) Promise.resolve(v.play()).catch(() => {});
+  }
+  conVideo(si) { this.$('vid').hidden = !si; ['intro', 'zona', 'fin'].forEach((x) => { this.$(x).hidden = si; }); }
+  cerrarVideo() {
+    if (this.$('vid').hidden) return;
+    const enfocado = this.$('vid').contains(this.shadowRoot.activeElement);
+    this.$('video').pause();
+    this.conVideo(false);
+    this.subir(this);
+    if (enfocado) this.$('empezar').focus({ preventScroll: true });
   }
 
   // ---------- navegación ----------
@@ -1903,20 +3527,20 @@ class DemoTestsIE extends HTMLElement {
 
   crear(pedido) {
     const { test, recortado, otros } = this.srv.crear(pedido);
-    const pide = (pedido.temas || []).length;
-    let aviso = 'Demo con preguntas reales. No se guarda nada.';
-    if (recortado && otros) aviso = `La demo tiene ${MAX} preguntas, así que tu test es de ${test.numero_preguntas} y mezcla otros temas.`;
-    else if (recortado) aviso = `La demo tiene ${MAX} preguntas, así que tu test es de ${test.numero_preguntas}.`;
-    else if (otros && pide) aviso = `La demo tiene ${MAX} preguntas, así que el test mezcla otros temas además de los tuyos.`;
+    let aviso = AVISO;
+    const n = test.numero_preguntas;
+    const dos = `La versión de prueba tiene ${BANCO.length} preguntas, dos de cada tema`;
+    if (otros) aviso = `${dos}. Para que tu test llegue a ${n}, hemos añadido otros temas.`;
+    else if (recortado) aviso = `${dos}: tu test es de ${n}.`;
     this.mostrar(test, aviso);
   }
   mostrar(test, aviso) {
-    this.ver('pant', aviso || 'Demo con preguntas reales. No se guarda nada.');
+    this.ver('pant', aviso || AVISO);
     this.ctrl.mostrarTest(test);
     this.subir(this.$('tira'));
   }
   async seguir(id) {
-    this.ver('pant', 'Demo con preguntas reales. No se guarda nada.');
+    this.ver('pant', AVISO);
     await this.ctrl.abrir(id);
     this.subir(this.$('tira'));
   }
@@ -1926,7 +3550,7 @@ class DemoTestsIE extends HTMLElement {
     this.subir(this.$('tira'));
   }
   async verSimulacros() {
-    this.ver('pant', 'Demo: simulacro corto, con las mismas reglas que el examen.');
+    this.ver('pant', 'El completo es como el examen: 110 preguntas y 2 horas. El corto se hace en unos minutos.');
     await this.ctrl.simulacros();
     this.subir(this.$('tira'));
   }

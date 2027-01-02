@@ -1,19 +1,19 @@
 // Demo pública de la herramienta de tests: elemento personalizado <demo-tests-ie>.
 // Usa las pantallas reales (<panel-opositor> y <pantallas-ie>) con un servidor de mentira
 // en memoria. No llama a Wix ni a Supabase y no guarda nada.
-// Atributo opcional: enlace="https://…", el destino del botón final.
+// Atributos opcionales: enlace="https://…", el destino del botón final; video, video-movil,
+// portada y portada-movil, para cambiar el vídeo de entrada (por defecto, los de video.json).
 // Este archivo no se carga suelto: `node wix/demo/construir.mjs` lo une a las pantallas.
 
-const BANCO = /*PREGUNTAS*/[];
+const BANCO = /*PREGUNTAS*/[]; // dos por tema; las 10 primeras son las del primer test
+const VIDEO = /*VIDEO*/{};
 const LETRA = ['A', 'B', 'C', 'D'];
-const MAX = 10;
-const MINUTOS = 10;
-const NRES = 2; // preguntas de reserva en el simulacro de muestra
+const MAX = 10; // test inicial, y mínimo al que se completa un test de pocos temas
 
-// Publicadas por tema el 30/12/2026. Actualizar al cargar preguntas nuevas.
+// Publicadas por tema el 02/01/2027. Actualizar al cargar preguntas nuevas.
 const PUBLICADAS = {
-  1: [99, 85, 68, 49, 67, 69, 57, 39, 51, 52, 44, 88, 67, 47, 106, 115, 61, 58, 75, 102, 77, 88, 105, 82, 49, 104, 82, 120, 71, 62],
-  2: [56, 62, 105, 60, 76, 46, 86, 105, 104, 59, 54, 59, 95, 84, 81, 87, 95, 137, 84, 75, 45, 99, 73, 66, 68, 100, 60, 53, 49, 54]
+  1: [109, 131, 77, 57, 78, 80, 67, 52, 61, 62, 64, 113, 115, 85, 125, 124, 71, 117, 76, 126, 90, 110, 115, 125, 65, 133, 83, 130, 81, 96],
+  2: [68, 75, 115, 70, 107, 58, 98, 124, 129, 71, 65, 69, 120, 94, 91, 98, 104, 148, 93, 97, 105, 115, 83, 75, 77, 111, 71, 63, 78, 65]
 };
 
 // ---------- servidor de mentira ----------
@@ -26,7 +26,7 @@ function crearServidor() {
     temas.push({ codigo: String(c), bloque: b, preguntas: n, r, v: r, a: Math.round(r * (12 + (c * 53 + 17) % 83) / 100) });
   }));
   const tema = (c) => temas.find((t) => t.codigo === c);
-  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0 }]));
+  const ficha = new Map(BANCO.map((q) => [q.id, { q, ultima: null, acertada: false, veces: 0, vista: false }]));
   const tests = new Map();
   let serie = 0;
   const visita = Date.now().toString(36); // al volver a la página, un test nuevo no hereda el tiempo de otro
@@ -42,6 +42,7 @@ function crearServidor() {
       ...extra
     };
     tests.set(id, t);
+    qs.forEach((q) => { ficha.get(q.id).vista = true; });
     return t;
   }
 
@@ -124,21 +125,55 @@ function crearServidor() {
   const buscar = (id) => { const t = tests.get(id); if (!t) throw new Error('test desconocido'); return t; };
   const pausa = () => new Promise((r) => setTimeout(r, 120));
 
-  function crear({ modalidad, temas: pedidos, numero }) {
+  const mezcla = (v) => { const a = [...v]; for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+  // Las que aún no te han salido, primero.
+  const sinVer = (v) => [...v.filter((x) => !x.vista), ...v.filter((x) => x.vista)];
+
+  function crear({ modalidad, temas: pedidos, numero, primera }) {
     const pide = new Set(pedidos || []);
-    const f = [...ficha.values()];
+    const f = mezcla(ficha.values());
     const esta = (x) => !pide.size || pide.has(x.q.tema);
+    const cuantas = numero || MAX;
     let fs;
-    if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
+    if (primera) fs = BANCO.slice(0, MAX).map((q) => ficha.get(q.id));
+    else if (modalidad === 'errores') fs = f.filter((x) => esta(x) && x.ultima === false);
     else if (modalidad === 'nunca_acertadas') fs = f.filter((x) => esta(x) && x.ultima === false && !x.acertada);
-    else fs = [...f.filter(esta), ...f.filter((x) => !esta(x))]; // primero los temas pedidos
-    fs = fs.slice(0, Math.min(MAX, numero || MAX));
+    else {
+      fs = f.filter(esta);
+      if (modalidad === 'nuevas') fs = sinVer(fs);
+      // Con pocos temas se completa hasta 10 con otros, antes los del mismo bloque.
+      const falta = Math.min(MAX, cuantas) - fs.length;
+      if (falta > 0) {
+        const bloques = new Set([...pide].map((c) => c[0]));
+        const resto = sinVer(f.filter((x) => !esta(x)));
+        fs = [...fs, ...[...resto.filter((x) => bloques.has(x.q.tema[0])), ...resto.filter((x) => !bloques.has(x.q.tema[0]))].slice(0, falta)];
+      }
+    }
+    fs = fs.slice(0, cuantas);
     const repaso = modalidad && modalidad !== 'ordinario';
     const t = nuevo(fs.map((x) => x.q), {});
     if (repaso) Object.assign(t.configuracion, { modo: 'repaso', modalidad });
-    const otros = fs.some((x) => !esta(x));
-    return { test: publica(t), recortado: numero > fs.length, otros };
+    return { test: publica(t), recortado: cuantas > fs.length, otros: fs.some((x) => !esta(x)) };
   }
+
+  const SIMULACROS = [
+    { codigo: 'COMPLETO', nombre: 'Simulacro completo', descripcion: 'Como el examen: 110 preguntas de los 60 temas, en el orden del programa.', numero_preguntas: 100, preguntas_reserva: 10, tiempo_segundos: 7200 },
+    { codigo: 'CORTO', nombre: 'Simulacro corto', descripcion: 'Para ver cómo funciona en unos minutos. Solo está en la versión de prueba.', numero_preguntas: 8, preguntas_reserva: 2, tiempo_segundos: 600 }
+  ].map((s) => ({ ...s, puntuacion_maxima: 20, distribucion: [1, 2].map((b) => ({ bloque: String(b), preguntas: s.numero_preguntas / 2 })), disponible: true, permite_sin_cronometro: true }));
+
+  // La mitad de cada bloque, repartida entre todos los temas que quepan y en el orden del programa.
+  function preguntasDe(s) {
+    const ordinarias = [], sobran = [];
+    ['1', '2'].forEach((b) => {
+      const vistos = new Set(), una = [], otra = [];
+      mezcla(BANCO.filter((q) => q.tema[0] === b)).forEach((q) => { (vistos.has(q.tema) ? otra : una).push(q); vistos.add(q.tema); });
+      const todas = [...una, ...otra], n = s.numero_preguntas / 2;
+      ordinarias.push(...todas.slice(0, n).sort((x, y) => x.tema - y.tema));
+      sobran.push(...todas.slice(n, n + s.preguntas_reserva / 2));
+    });
+    return [...ordinarias, ...sobran];
+  }
+  const avisos = [];
 
   return {
     enCurso, publica, terminados,
@@ -192,7 +227,11 @@ function crearServidor() {
         };
       },
       repasar: async ({ temas: ts, numero }) => crear({ modalidad: 'errores', temas: ts, numero }).test,
-      async incidencia() { throw new Error('no disponible en la demo'); },
+      async incidencia({ testId, preguntaId, motivo, comentario }) {
+        await pausa();
+        const q = buscar(testId).preguntas.find((p) => p.id === preguntaId)._q;
+        avisos.unshift({ tema: q.tema, enunciado: q.e, estado: 'pendiente', tipo: motivo, comentario, fecha_creacion: new Date().toISOString() });
+      },
       async historial({ filtro }) { return { tests: lista().filter((t) => filtro === 'todos' || t.estado === filtro).map((t) => ({ ...publica(t), respondidas: t.preguntas.filter((p) => p.respuesta != null).length })), offset: 0, limite: 20, hay_mas: false }; },
       async progreso() {
         const v = notas();
@@ -202,25 +241,25 @@ function crearServidor() {
           evolucion: v.map((n, k) => ({ fecha: hace(v.length - 1 - k, 12).toISOString().slice(0, 10), nota_media: n })),
           temas: temas.map((t) => ({ tema: t.codigo, nombre: 'Bloque ' + t.bloque, preguntas_disponibles: t.preguntas, preguntas_publicadas_respondidas: t.v, porcentaje_aciertos: dominio(t), intentos: t.r })),
           historial: { ...(await this.historial({ filtro: 'todos' })), filtro: 'todos' },
-          incidencias: []
+          incidencias: avisos.slice()
         };
       },
       async simulacros() {
         const c = enCurso();
         return {
           enCurso: c && { id: c.id, es_simulacro: c.es_simulacro, numero_preguntas: c.numero_preguntas, respondidas: c.preguntas.filter((p) => p.respuesta != null).length },
-          simulacros: [{ codigo: 'MUESTRA', nombre: 'Muestra de simulacro', descripcion: `Aquí pruebas uno corto. El de la herramienta tiene 110 preguntas (100 y 10 de reserva) y dura 2 horas.`, numero_preguntas: MAX - NRES, preguntas_reserva: NRES, tiempo_segundos: MINUTOS * 60, puntuacion_maxima: 20, distribucion: [{ bloque: '1', preguntas: 4 }, { bloque: '2', preguntas: 4 }], disponible: true, permite_sin_cronometro: true }]
+          simulacros: SIMULACROS
         };
       },
-      async crearSimulacro({ cronometro }) {
+      async crearSimulacro({ codigo, cronometro }) {
         await pausa();
-        const orden = [6, 3, 9, 1, 4, 5, 0, 7, 8, 2]; // otro orden que el test normal: 4 de cada bloque y 2 de reserva
-        const seg = MINUTOS * 60;
-        const t = nuevo(orden.map((i) => BANCO[i]), {
-          es_simulacro: true, numero_ordinarias: MAX - NRES, numero_reserva: NRES, configuracion: { puntuacion_maxima: 20 },
-          fecha_limite: cronometro ? new Date(Date.now() + seg * 1000).toISOString() : null, _fin: cronometro ? Date.now() + seg * 1000 : null
+        const s = SIMULACROS.find((x) => x.codigo === codigo) || SIMULACROS[0];
+        const ms = s.tiempo_segundos * 1000;
+        const t = nuevo(preguntasDe(s), {
+          es_simulacro: true, numero_ordinarias: s.numero_preguntas, numero_reserva: s.preguntas_reserva, configuracion: { puntuacion_maxima: 20 },
+          fecha_limite: cronometro ? new Date(Date.now() + ms).toISOString() : null, _fin: cronometro ? Date.now() + ms : null
         });
-        t.preguntas.slice(-NRES).forEach((p) => { p.es_reserva = true; p.computable = false; });
+        t.preguntas.slice(-s.preguntas_reserva).forEach((p) => { p.es_reserva = true; p.computable = false; });
         return publica(t);
       }
     }
@@ -229,11 +268,11 @@ function crearServidor() {
 
 // ---------- pantallas reales con los textos que en una demo serían falsos cambiados ----------
 class PantallasDemo extends customElements.get('demo-pantallas-base') {
-  htmlGuardado() { return 'Es una demo: tus respuestas se borran al cerrar la página'; }
+  htmlGuardado() { return 'Versión de prueba: tus respuestas se borran al cerrar la página'; }
   htmlTest() { return super.htmlTest().replace('Si quieres seguir otro día, usa «Guardar y salir»', 'Si quieres seguir luego, usa «Salir»').replace('Guardar y salir', 'Salir'); }
-  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace('<dd>Todos los tuyos</dd>', '<dd>Una muestra de los dos bloques</dd>'); }
+  htmlSimulacros() { return super.htmlSimulacros().replace('Sin límite de tiempo: puedes salir y seguir otro día.', 'Sin límite de tiempo, para ir a tu ritmo.').replace(/(Simulacro corto[^]*?)<dd>Todos los tuyos<\/dd>/, '$1<dd>Una muestra de los dos bloques</dd>'); }
   // En la demo no hay preparador que reciba avisos.
-  htmlRevision(p, k) { return super.htmlRevision(p, k).replace(/<button class="link"[^>]*data-avisar[^]*?<\/button>/, ''); }
+  htmlRevision(p, k) { return super.htmlRevision(p, k).replace('Gracias. Hemos recibido tu aviso y lo revisará un preparador.', 'En la versión de prueba los avisos no se envían. En la herramienta, lo revisa un preparador.'); }
 }
 class PanelDemo extends customElements.get('demo-panel-base') {
   constructor() { super(); this.numero = MAX; }
@@ -247,6 +286,7 @@ if (!customElements.get('pantallas-ie-demo')) customElements.define('pantallas-i
 if (!customElements.get('panel-opositor-demo')) customElements.define('panel-opositor-demo', PanelDemo);
 
 // ---------- marco de la demo ----------
+const AVISO = 'Versión de prueba con preguntas reales. Tu progreso se borra al cerrar la página.';
 const PASOS = [
   ['medida', 'Tests a tu medida', 'Eliges los temas, cuántas preguntas y de qué tipo.'],
   ['nota', 'Nota con los fallos descontados', 'Cada error resta un tercio de acierto.'],
@@ -266,8 +306,12 @@ button,a.b{font:inherit;font-weight:600;cursor:pointer;min-height:48px;border-ra
 button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2px}
 .prim{background:#A8454A;color:#fff}.prim:hover{background:#7E3236}
 .sec{background:transparent;color:inherit;border:1px solid currentColor}
+.vid{background:#1F2328;color:#FAF8F5;padding:28px 0 36px}
+.vid h1{font-size:40px}.vid .cab>div:first-child{gap:8px}
+.vid video{display:block;width:100%;max-width:calc((100vh - 290px)*16/9);min-width:min(100%,560px);aspect-ratio:16/9;margin:24px auto 0;border-radius:12px;background:#FAF8F5}
+.vid video.alto{width:auto;min-width:0;max-width:100%;height:min(78vh,720px);aspect-ratio:9/16;margin-top:16px}
 .intro{background:#1F2328;color:#FAF8F5;padding:48px 0 40px}
-.intro button:focus-visible,.fin a:focus-visible,.fin button:focus-visible{outline-color:#F0A9AB}
+.intro button:focus-visible,.vid button:focus-visible,.fin a:focus-visible,.fin button:focus-visible{outline-color:#F0A9AB}
 .cab{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:flex-end;justify-content:space-between}
 .cab>div:first-child{flex:1 1 480px;display:flex;flex-direction:column;gap:14px}
 .sub{font-size:18px;color:#C9CDD3;max-width:620px}
@@ -288,6 +332,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #A8454A;outline-offset:2p
 .fin p{color:#C9CDD3;margin-top:8px;text-wrap:pretty}
 @container (min-width:1000px){.fin p{white-space:nowrap}}
 @container (max-width:760px){
+  .vid{padding:20px 0 24px}.vid h1{font-size:26px}.vid .sub{font-size:15px}.vid .cab{gap:14px}.vid .cab>div:first-child{flex-basis:100%}
   .w{padding:0 16px}h1{font-size:36px}.intro{padding:32px 0 28px}
   .pasos{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:24px}
   .paso{padding:12px 14px}.paso b{font-size:15px}.paso small{font-size:13px}
@@ -314,15 +359,20 @@ class DemoTestsIE extends HTMLElement {
     this.ejemplo = this.contado;
     this.acabado = this.contado.id;
     this.shadowRoot.innerHTML = `<style>${CSS_DEMO}</style>
+      <section class="vid" id="vid" aria-labelledby="t-vid" hidden><div class="w">
+        <div class="cab"><div><h1 class="serif" id="t-vid">Así es la herramienta de tests</h1><p class="sub">Mira cómo funciona y, al terminar, pruébala entera.</p></div>
+          <div class="acc"><button class="prim" id="saltar">Saltar y probarla ya</button></div></div>
+        <video id="video" muted playsinline controls preload="auto" aria-label="Vídeo de presentación de la herramienta, sin sonido"></video>
+      </div></section>
       <header class="intro" id="intro"><div class="w">
         <div class="cab"><div><h1 class="serif">Prueba la herramienta de tests</h1>
-          <p class="sub">Responde 10 preguntas reales y mira tu nota, por qué has fallado y cómo queda tu mapa del temario. Sin registrarte.</p></div>
-          <div class="acc"><button class="prim" id="empezar">Empezar el test</button></div></div>
+          <p class="sub">Es la herramienta completa, con ${BANCO.length} preguntas reales: dos de cada uno de los 60 temas. Haz todos los tests que quieras, sin registrarte.</p></div>
+          <div class="acc"><button class="prim" id="empezar">Empezar el test</button><button class="sec" id="otravez">Ver el vídeo</button></div></div>
         <ul class="pasos">${PASOS.map(([id, t, d]) => `<li><button class="paso" data-paso="${id}"><b>${t}</b><small>${d}</small><i></i></button></li>`).join('')}</ul>
       </div></header>
       <div class="tira" id="tira" hidden><div class="w"><span id="aviso" role="status"></span><button id="volver">Ver todo lo que puedes probar</button></div></div>
       <main class="zona" id="zona"><panel-opositor-demo id="panel"></panel-opositor-demo><pantallas-ie-demo id="pant" hidden></pantallas-ie-demo></main>
-      <footer class="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas de los 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
+      <footer class="fin" id="fin"><div class="w"><div><h2 class="serif">Más de 9.000 preguntas de los 60 temas</h2><p>Para el primer examen del proceso selectivo al Cuerpo de Ingenieros Industriales del Estado.</p></div>
         <div class="acc"><a class="b prim" id="enlace" target="_top">Ir a ingenierosdelestado.es</a></div></div></footer>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     this.$ = $;
@@ -330,7 +380,7 @@ class DemoTestsIE extends HTMLElement {
     this.ctrl = crearControlador($('pant'), this.srv.api, {
       salir: () => this.inicio(true), tests: () => this.inicio(true), simulacros: () => this.verSimulacros()
     });
-    $('empezar').addEventListener('click', () => { const c = this.srv.enCurso(); if (c) this.seguir(c.id); else this.crear({ numero: MAX }); });
+    $('empezar').addEventListener('click', () => { const c = this.srv.enCurso(); if (c) this.seguir(c.id); else { this.crear({ numero: MAX, primera: !this.empezado }); this.empezado = true; } });
     $('volver').addEventListener('click', () => this.inicio(false));
     this.shadowRoot.querySelectorAll('[data-paso]').forEach((b) => b.addEventListener('click', () => this.paso(b.dataset.paso)));
     $('panel').addEventListener('accion', (e) => { e.stopPropagation(); this.accionPanel(e.detail); });
@@ -339,7 +389,41 @@ class DemoTestsIE extends HTMLElement {
       if (e.detail.tipo === 'repasar') $('aviso').textContent = 'Las que aciertes ahora pasarán de «Fallada» a «Acertada» en tu lista de errores.';
       Promise.resolve(this.ctrl.accion(e)).then(() => this.revisarPaso());
     });
+    $('saltar').addEventListener('click', () => this.cerrarVideo());
+    $('otravez').addEventListener('click', () => { this.verVideo(true); this.subir(this); });
+    $('video').addEventListener('ended', () => this.cerrarVideo());
+    $('video').addEventListener('error', () => this.cerrarVideo());
     this.inicio(false, true);
+    this.verVideo();
+  }
+  disconnectedCallback() { const v = this.$ && this.$('video'); if (v) v.pause(); }
+
+  // ---------- vídeo de entrada ----------
+  fuente(nombre) { return this.getAttribute(nombre) || VIDEO[nombre] || ''; }
+  verVideo(pedido) {
+    const { $ } = this;
+    const movil = (this.clientWidth || window.innerWidth) <= 760;
+    const src = (movil && this.fuente('video-movil')) || this.fuente('video');
+    $('otravez').hidden = !src;
+    if (!src) return;
+    const v = $('video');
+    v.classList.toggle('alto', movil && Boolean(this.fuente('video-movil')));
+    const portada = (movil && this.fuente('portada-movil')) || this.fuente('portada');
+    if (portada) v.poster = portada;
+    v.muted = true; // sin sonido, el navegador lo deja arrancar solo
+    if (v.getAttribute('src') !== src) v.src = src; else v.currentTime = 0;
+    this.conVideo(true);
+    // Quien pide menos movimiento lo pone en marcha con el botón del vídeo.
+    if (pedido || !matchMedia('(prefers-reduced-motion: reduce)').matches) Promise.resolve(v.play()).catch(() => {});
+  }
+  conVideo(si) { this.$('vid').hidden = !si; ['intro', 'zona', 'fin'].forEach((x) => { this.$(x).hidden = si; }); }
+  cerrarVideo() {
+    if (this.$('vid').hidden) return;
+    const enfocado = this.$('vid').contains(this.shadowRoot.activeElement);
+    this.$('video').pause();
+    this.conVideo(false);
+    this.subir(this);
+    if (enfocado) this.$('empezar').focus({ preventScroll: true });
   }
 
   // ---------- navegación ----------
@@ -373,20 +457,20 @@ class DemoTestsIE extends HTMLElement {
 
   crear(pedido) {
     const { test, recortado, otros } = this.srv.crear(pedido);
-    const pide = (pedido.temas || []).length;
-    let aviso = 'Demo con preguntas reales. No se guarda nada.';
-    if (recortado && otros) aviso = `La demo tiene ${MAX} preguntas, así que tu test es de ${test.numero_preguntas} y mezcla otros temas.`;
-    else if (recortado) aviso = `La demo tiene ${MAX} preguntas, así que tu test es de ${test.numero_preguntas}.`;
-    else if (otros && pide) aviso = `La demo tiene ${MAX} preguntas, así que el test mezcla otros temas además de los tuyos.`;
+    let aviso = AVISO;
+    const n = test.numero_preguntas;
+    const dos = `La versión de prueba tiene ${BANCO.length} preguntas, dos de cada tema`;
+    if (otros) aviso = `${dos}. Para que tu test llegue a ${n}, hemos añadido otros temas.`;
+    else if (recortado) aviso = `${dos}: tu test es de ${n}.`;
     this.mostrar(test, aviso);
   }
   mostrar(test, aviso) {
-    this.ver('pant', aviso || 'Demo con preguntas reales. No se guarda nada.');
+    this.ver('pant', aviso || AVISO);
     this.ctrl.mostrarTest(test);
     this.subir(this.$('tira'));
   }
   async seguir(id) {
-    this.ver('pant', 'Demo con preguntas reales. No se guarda nada.');
+    this.ver('pant', AVISO);
     await this.ctrl.abrir(id);
     this.subir(this.$('tira'));
   }
@@ -396,7 +480,7 @@ class DemoTestsIE extends HTMLElement {
     this.subir(this.$('tira'));
   }
   async verSimulacros() {
-    this.ver('pant', 'Demo: simulacro corto, con las mismas reglas que el examen.');
+    this.ver('pant', 'El completo es como el examen: 110 preguntas y 2 horas. El corto se hace en unos minutos.');
     await this.ctrl.simulacros();
     this.subir(this.$('tira'));
   }

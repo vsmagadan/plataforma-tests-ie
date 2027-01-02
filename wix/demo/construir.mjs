@@ -24,7 +24,7 @@ ${con(leer('public/custom-elements/pantallas-ie.js'), 'pantallas-ie', 'demo-pant
 })());
 (() => {
 ${leer('public/pantallas-controlador.js').replace('export function', 'function')}
-${leer('demo/demo.js').replace('/*PREGUNTAS*/[]', () => preguntas)}
+${leer('demo/demo.js').replace('/*PREGUNTAS*/[]', () => preguntas).replace('/*VIDEO*/{}', () => JSON.stringify(JSON.parse(leer('demo/video.json'))))}
 })();
 `;
 writeFileSync(new URL('public/custom-elements/demo-tests-ie.js', wix), js);
