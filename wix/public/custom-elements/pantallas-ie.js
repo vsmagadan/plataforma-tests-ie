@@ -7,12 +7,13 @@
 //   datos   JSON { vista: 'test'|'resultado'|'errores'|'progreso'|'simulacros', ... }
 //   estado  'cargando' | 'listo' | 'procesando' | 'guardando' | 'guardado'
 //           | 'sin-guardar:<n>' | 'error:<mensaje>' | 'incidencia-ok:<idPregunta>' | 'cancelado'
-//           | 'sin-acceso'
+//           | 'sin-acceso' | 'corregida:<json de la pregunta corregida>'
 // Salida: evento "accion" con detail = { tipo, ... }:
 //   responder { testId, preguntaId, respuesta, revision } | entregar { testId } | cancelar { testId } | tiempo { testId }
 //   reintentar | salir | recargar | progreso | simulacros | tests
 //   abrir { testId } | historial { offset, filtro } | incidencia { testId, preguntaId, motivo, comentario }
-//   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero }
+//   crear-simulacro { codigo, cronometro } | errores { tema, estado, offset } | repasar { temas, numero, correccion }
+//   corregir { testId, preguntaId } (solo con corrección al momento) | repasar-fallos { testId, correccion }
 
 // Todo dentro de una función: comparte página con panel-opositor.js, que usa los mismos nombres.
 (() => {
@@ -104,6 +105,7 @@ button.op:hover{border-color:#1F2328}
 .et.bien{background:#E3ECF4;color:#1E4C7A}.et.mal{background:#FBEDED;color:#7E3236}
 .porque{background:#FAF8F5;border:1px solid #E8E2DA;border-left:4px solid #A8454A;border-radius:12px;padding:16px 20px;overflow-wrap:anywhere;white-space:pre-line}
 .porque b{display:block;margin-bottom:4px}
+.porque a{color:#A8454A;font-weight:600;text-underline-offset:2px}.porque a:hover{color:#7E3236}
 .form{background:#FAF8F5;border:1px solid #E8E2DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .form label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 select,textarea{width:100%;background:#fff;color:#1F2328;border:1px solid #857A6F;border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px;font-weight:400}
@@ -207,7 +209,7 @@ function fecha(iso) {
 function tipoTest(t) {
   const c = t.configuracion || {};
   if (t.es_simulacro) return 'Simulacro';
-  if (c.modo === 'repaso') return { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', vistas: 'Preguntas ya vistas' }[c.modalidad] || 'Repaso';
+  if (c.modo === 'repaso') return { errores: 'Repaso de errores', nunca_acertadas: 'Nunca acertadas', nuevas: 'Preguntas nuevas', vistas: 'Preguntas ya vistas', hoy: 'Test de hoy', dudosas: 'Dudosas y en blanco', mas_falladas: 'Las más falladas', fallos_test: 'Fallos de un test' }[c.modalidad] || 'Repaso';
   return t.tipo === 'monotema' ? 'Monotema' : 'Multitema';
 }
 function temasTest(t) {
@@ -230,6 +232,20 @@ const memoria = {
   poner(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } },
   borrar(k) { try { localStorage.removeItem(k); } catch (e) { /* sin almacenamiento */ } }
 };
+// La elige el opositor en el panel.
+const correccion = () => (memoria.leer('ie-correccion') === 'momento' ? 'momento' : 'final');
+// Explicación con sus enlaces al BOE: [[desde, hasta, url], …], calculados en public/enlaces-boe.js.
+function explicacion(p) {
+  const t = String(p.justificacion || '').trim();
+  let hasta = 0;
+  let html = '';
+  (p.enlaces || []).forEach(([a, b, url]) => {
+    if (!/^https:\/\/(www\.boe\.es|eur-lex\.europa\.eu)\//.test(url) || a < hasta) return;
+    html += esc(t.slice(hasta, a)) + `<a href="${esc(url)}" target="_blank" rel="noopener" title="Abrir en ${url.includes('boe.es') ? 'el BOE' : 'EUR-Lex'}, en otra pestaña">${esc(t.slice(a, b))}</a>`;
+    hasta = b;
+  });
+  return html + esc(t.slice(hasta));
+}
 const ETIQUETA = { bien: 'Acertada', mal: 'Fallada', blanco: 'En blanco', anulada: 'Anulada', reserva: 'Reserva no usada' };
 
 // Lo ve quien entra con una cuenta sin acceso a los tests.
@@ -310,6 +326,16 @@ class PantallasIE extends HTMLElement {
       this.reiniciar();
     }
     if (v.startsWith('incidencia-ok:')) { this.enviadas.add(v.slice(14)); this.avisando = null; this.borrador = {}; }
+    if (v.startsWith('corregida:') && this.enTest) {
+      const r = JSON.parse(v.slice(10));
+      const p = this.datos.test.preguntas.find((x) => x.id === r.id);
+      if (p) Object.assign(p, r);
+      this.pintar();
+      // La explicación queda a la vista y el foco, en el botón que sigue.
+      const caja = this.shadowRoot.getElementById('solucion');
+      if (caja && p && p === this.datos.test.preguntas[this.i]) { this.enfocar('.pie-test .b-prim'); caja.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
     if (v.startsWith('error:')) { this.confirmando = false; this.cancelando = false; this.subirLista = false; }
     // Guardar una respuesta solo cambia el aviso: no se repinta la pregunta.
     const g = this.shadowRoot.getElementById('guard');
@@ -455,9 +481,13 @@ class PantallasIE extends HTMLElement {
     const marcadas = ps.filter((x) => x.revision).length;
     const blancos = ps.length - hechas;
     const ultima = this.i === ps.length - 1;
+    const momento = (t.configuracion || {}).correccion === 'momento';
+    const como = (x) => (x.corregida ? (x.es_correcta ? 'bien' : 'mal') : x.respuesta != null ? 'hecha' : '');
+    const dice = (x) => (x.corregida ? (x.es_correcta ? 'acertada' : 'fallada') : x.respuesta != null ? 'respondida' : 'en blanco');
+    const comprobar = momento && !p.corregida ? `<button class="b-osc" data-acc="corregir" ${p.respuesta == null || this.ocupado ? 'disabled style="background:#857A6F"' : ''}>${this.ocupado ? 'Comprobando…' : 'Comprobar respuesta'}</button>` : '';
     const sub = t.es_simulacro ? (t.numero_reserva ? `${num(t.numero_ordinarias)} preguntas y ${num(t.numero_reserva)} de reserva` : plural(ps.length, 'pregunta', 'preguntas')) : resumenTemas(t);
-    const mapa = `<div class="tiles">${ps.map((x, k) => `<button class="tile ${x.respuesta != null ? 'hecha' : ''} ${x.revision ? 'rev' : ''}" data-ir="${k}" ${k === this.i ? 'aria-current="true"' : ''} aria-label="Pregunta ${k + 1}, ${x.respuesta != null ? 'respondida' : 'en blanco'}${x.revision ? ', marcada para revisar' : ''}${x.es_reserva ? ', de reserva' : ''}">${k + 1}</button>`).join('')}</div>
-      <div class="leyenda"><span><i class="sw" style="background:#1F2328"></i>Respondida</span><span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>En blanco</span><span><i class="sw" style="background:#F0A9AB;border:1px solid #7E3236;border-radius:50%"></i>Para revisar</span></div>`;
+    const mapa = `<div class="tiles">${ps.map((x, k) => `<button class="tile ${como(x)} ${x.revision ? 'rev' : ''}" data-ir="${k}" ${k === this.i ? 'aria-current="true"' : ''} aria-label="Pregunta ${k + 1}, ${dice(x)}${x.revision ? ', marcada para revisar' : ''}${x.es_reserva ? ', de reserva' : ''}">${k + 1}</button>`).join('')}</div>
+      <div class="leyenda"><span><i class="sw" style="background:#1F2328"></i>Respondida</span>${momento ? '<span><i class="sw" style="background:#5B8FC0"></i>Acierto</span><span><i class="sw" style="background:#A8454A"></i>Fallo</span>' : ''}<span><i class="sw" style="background:#EFEAE3;border:1px solid #D5CCC1"></i>En blanco</span><span><i class="sw" style="background:#F0A9AB;border:1px solid #7E3236;border-radius:50%"></i>Para revisar</span></div>`;
     const entrega = this.confirmando ? `<div class="form" role="group" aria-label="Entregar el test">
         <h2 class="serif" id="t-entrega" style="font-size:20px">¿Entregas ya?</h2>
         <p class="peq">${blancos ? `Dejas ${plural(blancos, 'pregunta', 'preguntas')} en blanco. No restan.` : 'Has respondido todas las preguntas.'}${marcadas ? ` Tienes ${plural(marcadas, 'marcada', 'marcadas')} para revisar.` : ''} Después no podrás cambiar nada.</p>
@@ -477,12 +507,13 @@ class PantallasIE extends HTMLElement {
         <section class="panel ancha" aria-label="Pregunta ${this.i + 1}">
           ${p.es_reserva ? '<span class="et" style="align-self:flex-start">Pregunta de reserva</span>' : ''}
           <div class="enun" id="enun">${esc(p.enunciado)}</div>
-          <div class="ops" role="radiogroup" aria-labelledby="enun">${LETRAS.map((l) => { const s = p.respuesta === l; return `<button class="op" role="radio" aria-checked="${s}" data-op="${l}" ${this.vencido || this.ocupado ? 'disabled' : ''}><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}</span></button>`; }).join('')}</div>
-          <div class="acc"><button class="chip${p.revision ? ' marcada' : ''}" data-acc="marcar">${p.revision ? 'Desmarcar para revisar' : 'Marcar para revisar'}</button><button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button></div>
+          ${p.corregida ? `<div class="ops">${this.htmlOpciones(p)}</div><div id="solucion" role="status"><p class="et ${p.es_correcta ? 'bien' : 'mal'}" style="display:inline-block;margin-bottom:12px">${p.es_correcta ? 'Acertada' : 'Fallada'}</p>${this.htmlPorque(p)}</div>` : `<div class="ops" role="radiogroup" aria-labelledby="enun">${LETRAS.map((l) => { const s = p.respuesta === l; return `<button class="op" role="radio" aria-checked="${s}" data-op="${l}" ${this.vencido || this.ocupado ? 'disabled' : ''}><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}</span></button>`; }).join('')}</div>`}
+          ${comprobar ? `<div class="acc">${comprobar}</div>` : ''}
+          <div class="acc"><button class="chip${p.revision ? ' marcada' : ''}" data-acc="marcar">${p.revision ? 'Desmarcar para revisar' : 'Marcar para revisar'}</button>${p.corregida ? '' : `<button class="chip" data-acc="blanco" ${p.respuesta == null ? 'disabled style="color:#6B7078"' : ''}>Dejar en blanco</button>`}</div>
           <div class="pie-test"><button class="b-sec" data-acc="ant" ${this.i === 0 ? 'disabled' : ''}>Anterior</button>
             ${ultima ? '<button class="b-prim" data-acc="pedir-entrega">Terminar</button>' : '<button class="b-prim" data-acc="sig">Siguiente</button>'}</div>
           <div class="guard" id="guard" role="status">${this.htmlGuardado()}</div>
-          <p class="teclas">Con el teclado: A, B, C y D responden; ← y → cambian de pregunta.</p>
+          <p class="teclas">Con el teclado: A, B, C y D responden;${momento ? ' Intro comprueba la respuesta;' : ''} ← y → cambian de pregunta.</p>
         </section>
         <aside class="lado">
           ${this.htmlReloj()}
@@ -507,15 +538,24 @@ class PantallasIE extends HTMLElement {
     const pasa = (p) => this.filtro === 'todas' || (this.filtro === 'marcadas' ? p.revision : resultado(p) === this.filtro);
     const visibles = ps.map((p, k) => [p, k]).filter(([p]) => pasa(p));
     const filtros = [['todas', 'Todas'], ['mal', 'Fallos'], ['blanco', 'En blanco'], ['bien', 'Aciertos'], ['marcadas', 'Marcadas']];
+    const x = this.datos.extras || {};
+    const fallos = Number(x.fallos) || 0;
+    const que = sim ? 'simulacro' : 'test';
+    const repasar = !fallos ? '' : x.en_curso ? '' : `<button class="b-prim" data-acc="repasar-fallos" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : fallos === 1 ? 'Repasar el fallo de este ' + que : `Repasar los ${num(fallos)} fallos de este ${que}`}</button>`;
+    const nuevo = `<button class="${repasar ? 'b-sec' : 'b-prim'}" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button>`;
     const notas = [];
     if (t.motivo_finalizacion && /vencimiento|tiempo/i.test(t.motivo_finalizacion)) notas.push('Se acabó el tiempo y se entregó solo.');
     if (t.numero_anuladas) notas.push(`${plural(t.numero_anuladas, 'pregunta anulada', 'preguntas anuladas')}; ${plural(t.numero_reservas_utilizadas || 0, 'reserva utilizada', 'reservas utilizadas')} en su lugar.`);
     const cfg = t.configuracion || {};
     const maxima = sim ? cfg.puntuacion_maxima || 20 : 10;
     if (sim && cfg.umbral_referencia != null && nota != null) notas.push(`Umbral de referencia: ${num(cfg.umbral_referencia, 2)}. ${Number(nota) >= Number(cfg.umbral_referencia) ? 'Lo has alcanzado.' : 'No lo has alcanzado.'}`);
+    if (x.grupo && x.grupo.media != null) {
+      const dif = Math.round((Number(nota) - Number(x.grupo.media)) * 100) / 100;
+      notas.push(`Media de los otros ${num(x.grupo.opositores)} opositores que lo han hecho: ${num(x.grupo.media, 2)}. ${dif === 0 ? 'Estás justo en la media.' : `Estás ${num(Math.abs(dif), 2)} ${Math.abs(dif) === 1 ? 'punto' : 'puntos'} por ${dif > 0 ? 'encima' : 'debajo'}.`}`);
+    } else if (x.grupo && x.grupo.faltan) notas.push('Cuando lo hayan hecho al menos otros cinco opositores, aquí verás su nota media.');
     return `<div class="cab"><div><span class="eyebrow">${esc(tipoTest(t))} terminado</span><h1 class="serif">Tu resultado</h1><p class="muted">${esc([resumenTemas(t), fecha(t.fecha_fin)].filter(Boolean).join(' · '))}</p></div>
-        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}${cfg.modalidad === 'errores' ? '<button class="b-sec" data-acc="errores">Ver mis errores</button>' : ''}<button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div></div>
-      ${this.htmlError()}
+        <div class="acc">${sim ? '' : '<button class="b-sec" data-acc="progreso">Ver mi progreso</button>'}${cfg.modalidad === 'errores' ? '<button class="b-sec" data-acc="errores">Ver mis errores</button>' : ''}${nuevo}${repasar}</div></div>
+      ${fallos && x.en_curso ? `<p class="muted peq">Para repasar los fallos de este ${que}, termina antes el que tienes a medias.</p>` : ''}${this.avisando ? '' : this.htmlError()}
       <div class="main">
         <div class="oscuro" style="flex:1 1 280px"><span class="eyebrow">Tu nota</span><div class="nota serif">${num(nota, 2)} <small>sobre ${num(maxima)}</small></div><p class="muted peq">Con los fallos descontados: cada error resta un tercio de acierto.</p>${notas.map((n) => `<p class="peq">${esc(n)}</p>`).join('')}</div>
         <div class="panel" style="flex:2 1 420px"><div class="kpis">
@@ -530,7 +570,7 @@ class PantallasIE extends HTMLElement {
       </div>
       <div class="cab"><h2 class="serif">Revisa tus respuestas</h2><div class="chips" role="group" aria-label="Qué preguntas ver">${filtros.filter(([id]) => id === 'todas' || cuenta[id]).map(([id, n]) => `<button class="chip" data-filtro="${id}" aria-pressed="${this.filtro === id}">${n} (${cuenta[id]})</button>`).join('')}</div></div>
       ${visibles.map(([p, k]) => this.htmlRevision(p, k)).join('')}
-      <div class="acc"><button class="b-prim" data-acc="${sim ? 'simulacros' : 'salir'}">${sim ? 'Volver a simulacros' : 'Nuevo test'}</button></div>`;
+      <div class="acc">${nuevo}${repasar}</div>`;
   }
 
   textoReserva(p) {
@@ -539,16 +579,26 @@ class PantallasIE extends HTMLElement {
     return o ? ' · reserva, sustituye a la ' + o.orden : ' · reserva';
   }
 
-  htmlRevision(p, k) {
-    const r = resultado(p);
-    const id = String(p.id);
-    const ops = LETRAS.map((l) => {
+  // Las cuatro opciones ya corregidas: cuál era y cuál elegiste.
+  htmlOpciones(p) {
+    return LETRAS.map((l) => {
       const ok = !p.anulada && p.correcta === l, tuya = p.respuesta === l;
       const nota = ok && tuya ? '✓ Tu respuesta, correcta' : ok ? '✓ Correcta' : tuya ? '✕ Tu respuesta' : '';
       return `<div class="op ${ok ? 'bien' : tuya ? 'mal' : ''}"><span class="let">${l}</span><span>${esc(p[l.toLowerCase()])}${nota ? `<em>${nota}</em>` : ''}</span></div>`;
     }).join('');
+  }
+
+  htmlPorque(p) {
+    if (!p.justificacion || !String(p.justificacion).trim()) return '';
+    return `<div class="porque"><b>Por qué</b>${explicacion(p)}${p.fuente ? `<span class="peq muted" style="display:block;margin-top:10px">${esc(p.fuente)}</span>` : ''}</div>`;
+  }
+
+  htmlRevision(p, k) {
+    const r = resultado(p);
+    const id = String(p.id);
+    const dificultad = ((this.datos.extras || {}).dificultad || {})[id];
     let aviso;
-    if (this.enviadas.has(id)) aviso = '<div class="aviso ok" role="status">Gracias. Hemos recibido tu aviso y lo revisará un preparador.</div>';
+    if (this.enviadas.has(id)) aviso = '<div class="aviso ok" role="status">Gracias. Un preparador lo revisará y te contestará en un plazo de 3 días laborables. Verás la respuesta en «Mi progreso».</div>';
     else if (this.avisando === id) {
       const b = this.borrador;
       aviso = `<div class="form"><label>¿Qué le pasa a esta pregunta?<select data-campo="motivo">${MOTIVOS.map(([v, n]) => `<option value="${v}" ${b.motivo === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -557,10 +607,11 @@ class PantallasIE extends HTMLElement {
         <div class="acc"><button class="b-prim" data-acc="enviar-inc" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Enviando…' : 'Enviar aviso'}</button><button class="b-sec" data-acc="cerrar-inc">Cancelar</button></div></div>`;
     } else aviso = `<button class="link" style="align-self:flex-start" data-avisar="${esc(id)}" aria-label="Avisar de un error en la pregunta ${k + 1}">Avisar de un error</button>`;
     return `<article class="panel" id="p-${k}" tabindex="-1"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b class="muted">Pregunta ${k + 1}${esc(this.textoReserva(p))}</b><span class="et ${r === 'bien' ? 'bien' : r === 'mal' ? 'mal' : ''}">${ETIQUETA[r]}</span></div>
+      ${dificultad == null ? '' : `<p class="peq muted">La falla el ${num(dificultad)} % de los opositores que la han respondido.</p>`}
       <div class="enun" style="font-size:18px">${esc(p.enunciado)}</div>
       ${p.motivo_anulacion ? `<p class="peq muted">Motivo de la anulación: ${esc(p.motivo_anulacion)}</p>` : ''}
-      <div class="ops">${ops}</div>
-      ${p.justificacion && String(p.justificacion).trim() ? `<div class="porque"><b>Por qué</b>${esc(String(p.justificacion).trim())}${p.fuente ? `<span class="peq muted" style="display:block;margin-top:10px">${esc(p.fuente)}</span>` : ''}</div>` : ''}
+      <div class="ops">${this.htmlOpciones(p)}</div>
+      ${this.htmlPorque(p)}
       ${aviso}</article>`;
   }
 
@@ -646,16 +697,16 @@ class PantallasIE extends HTMLElement {
     const cont = c ? `<div class="oscuro"><span class="eyebrow">Tienes un ${c.es_simulacro ? 'simulacro' : 'test'} a medias</span><b style="font-size:20px">${num(c.respondidas)} de ${num(c.numero_preguntas)} respondidas</b><p class="muted peq">${c.es_simulacro ? 'Si tiene límite de tiempo, sigue corriendo.' : 'Entrégalo antes de empezar un simulacro.'}</p><button class="b-claro" style="align-self:flex-start" data-abrir="${esc(c.id)}" data-sim-si="${Boolean(c.es_simulacro)}">Continuar</button></div>` : '';
     const tarjetas = (d.simulacros || []).map((s) => {
       const abierto = this.elegido === s.codigo;
-      const bloques = s.distribucion || [];
+      const bloques = s.oficial ? [] : s.distribucion || [];
       const min = s.tiempo_segundos ? duracion(s.tiempo_segundos) : 'Sin límite';
       const crono = s.permite_sin_cronometro && s.tiempo_segundos;
       let pie;
-      if (!s.disponible) pie = '<p class="muted peq">Aún no hay preguntas suficientes en tus temas para este simulacro.</p>';
+      if (!s.disponible) pie = `<p class="muted peq">${s.oficial ? 'Necesitas tener en tu matrícula todos los temas del examen.' : 'Aún no hay preguntas suficientes en tus temas para este simulacro.'}</p>`;
       else if (abierto) pie = `<div class="form">${crono ? `<div style="display:flex;flex-direction:column;gap:6px"><span class="peq" id="l-cr"><b>Tiempo</b></span><div class="seg" role="group" aria-labelledby="l-cr"><button data-crono="1" aria-pressed="${this.cronometro}">Con límite de tiempo</button><button data-crono="0" aria-pressed="${!this.cronometro}">Sin límite</button></div></div>` : ''}
           <p class="peq">${s.tiempo_segundos && (this.cronometro || !crono) ? `Tendrás ${esc(min)}. El tiempo empieza al pulsar y no se detiene aunque salgas.` : 'Sin límite de tiempo: puedes salir y seguir otro día.'}</p>
           <button class="b-prim" data-acc="crear-sim" ${this.ocupado ? 'disabled' : ''}>${this.ocupado ? 'Preparando…' : 'Empezar ahora'}</button><button class="b-sec" data-acc="cerrar-sim" ${this.ocupado ? 'disabled' : ''}>Cancelar</button></div>`;
       else pie = `<button class="b-prim" style="align-self:flex-start" data-sim="${esc(s.codigo)}" ${c ? 'disabled' : ''}>Hacer este simulacro</button>`;
-      return `<div class="panel"><h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
+      return `<div class="panel">${s.oficial ? '<span class="et bien" style="align-self:flex-start">Examen oficial</span>' : ''}<h2 class="serif">${esc(s.nombre)}</h2>${s.descripcion ? `<p class="muted peq">${esc(s.descripcion)}</p>` : ''}
         <dl class="datos"><dt>Preguntas</dt><dd>${num(s.numero_preguntas)}${s.preguntas_reserva ? ` + ${num(s.preguntas_reserva)} de reserva` : ''}</dd>${bloques.length ? `<dt>Temas</dt><dd>${bloques.length > 1 ? 'Todos los tuyos' : 'Todos los tuyos del bloque ' + esc(bloques[0].bloque)}</dd>` : ''}${bloques.length > 1 ? `<dt>Reparto</dt><dd>${bloques.every((x) => x.preguntas === bloques[0].preguntas) ? num(bloques[0].preguntas) + ' por bloque' : bloques.map((x) => `${num(x.preguntas)} del bloque ${esc(x.bloque)}`).join(' y ')}</dd>` : ''}<dt>Tiempo</dt><dd>${esc(min)}${crono ? ', opcional' : ''}</dd><dt>Cada error resta</dt><dd>1/3 de acierto</dd><dt>Nota</dt><dd>sobre ${num(s.puntuacion_maxima)}</dd></dl><div style="margin-top:auto;display:flex;flex-direction:column">${pie}</div></div>`;
     }).join('');
     return `<div class="cab"><div><span class="eyebrow">Primer examen <span class="det">(test)</span> · IIE</span><h1 class="serif">Simulacros</h1><p class="sub">El examen, antes del examen: mismas reglas y misma forma de puntuar.</p></div><button class="b-sec" data-acc="tests">Volver a los tests</button></div>
@@ -707,6 +758,8 @@ class PantallasIE extends HTMLElement {
     else if (a === 'pedir-cancelar') { this.cancelando = true; this.confirmando = false; this.repintar('#t-cancela'); }
     else if (a === 'no-cancelar') { this.cancelando = false; this.repintar('[data-acc="pedir-cancelar"]'); }
     else if (a === 'cancelar') this.emitir({ tipo: 'cancelar', testId: t.id });
+    else if (a === 'corregir') this.corregir();
+    else if (a === 'repasar-fallos') this.emitir({ tipo: 'repasar-fallos', testId: t.id, correccion: correccion() });
     else if (a === 'entregar') this.emitir({ tipo: 'entregar', testId: t.id });
     else if (a === 'cerrar-inc') { const id = this.avisando; this.avisando = null; this.repintar(`[data-avisar="${id}"]`); }
     else if (a === 'enviar-inc') {
@@ -718,7 +771,7 @@ class PantallasIE extends HTMLElement {
     else if (a === 'repasar') {
       const { tema, temas } = this.datos;
       const pend = temas.filter((x) => !tema || x.tema === tema).reduce((s, x) => s + Number(x.pendientes), 0);
-      this.emitir({ tipo: 'repasar', temas: tema ? [tema] : [], numero: Math.min(REPASO, pend) });
+      this.emitir({ tipo: 'repasar', temas: tema ? [tema] : [], numero: Math.min(REPASO, pend), correccion: correccion() });
     } else if (a === 'crear-sim') this.emitir({ tipo: 'crear-simulacro', codigo: this.elegido, cronometro: this.cronometro });
     else this.emitir({ tipo: a });
   }
@@ -735,9 +788,16 @@ class PantallasIE extends HTMLElement {
 
   responder(letra) {
     const p = this.datos.test.preguntas[this.i];
-    if (this.vencido || this.ocupado) return;
+    if (this.vencido || this.ocupado || p.corregida) return;
     p.respuesta = letra;
     this.guardar(p, letra ? `[data-op="${letra}"]` : '[data-op="A"]');
+  }
+
+  corregir() {
+    const t = this.datos.test;
+    const p = t.preguntas[this.i];
+    if ((t.configuracion || {}).correccion !== 'momento' || p.corregida || p.respuesta == null || this.ocupado) return;
+    this.emitir({ tipo: 'corregir', testId: t.id, preguntaId: p.id });
   }
 
   guardar(p, foco) {
@@ -752,6 +812,14 @@ class PantallasIE extends HTMLElement {
     if (!this.datos || this.datos.vista !== 'test' || this.confirmando || this.cancelando || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toUpperCase();
     if (LETRAS.includes(k)) { e.preventDefault(); this.responder(k); }
+    else if (e.key === 'Enter') {
+      // Con el foco en otro botón, Intro lo pulsa como siempre.
+      const a = this.shadowRoot.activeElement;
+      const p = this.datos.test.preguntas[this.i];
+      if ((this.datos.test.configuracion || {}).correccion !== 'momento' || p.corregida || (a && a.tagName === 'BUTTON' && !a.dataset.op)) return;
+      e.preventDefault();
+      this.corregir();
+    }
     else if (e.key === 'ArrowRight') { e.preventDefault(); this.ir(this.i + 1, 'h1'); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); this.ir(this.i - 1, 'h1'); }
   }

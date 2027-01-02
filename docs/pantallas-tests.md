@@ -12,6 +12,8 @@ Lleva todas las pantallas al estilo del panel de inicio. Pedido por Víc el 29/1
 | `wix/pages/simulacros.js` | Código completo de la página Simulacros (`public/pages/zf7k0.js`). |
 | `wix/preview/pantallas-ie.html` | Prototipo con datos inventados. Necesita un servidor: `python3 -m http.server` dentro de `wix/`. |
 
+Las mejoras del 02/01/2027 (test de hoy, corrección al momento, examen oficial, enlaces al BOE…) están en [mejoras-test.md](mejoras-test.md).
+
 ## Montaje en Wix
 
 1. `#boxTests` tiene los estados `inicio` (`#panelOpositor`) y `pantallas` (`#pantallasTest`); `#boxSimulacros`, el estado `pantallas` (`#pantallasSim`). Los dos elementos nuevos usan la etiqueta `pantallas-ie`.
