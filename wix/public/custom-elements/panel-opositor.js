@@ -101,6 +101,10 @@ th:last-child,td:last-child{padding-right:0;text-align:right}
 .estado{padding:48px 0;text-align:center;color:#4A4F57}
 .estado a{color:#A8454A;font-weight:600;overflow-wrap:anywhere}
 .oculto{display:none!important}
+@container (min-width:700.02px) and (max-width:1019.98px){
+  /* Con cuatro tarjetas, dos y dos: tres y una dejaban un hueco. */
+  .tarjetas:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @container (max-width:700px){
   .wrap{padding:16px 12px 32px}
   table{min-width:0;font-size:13px}
