@@ -135,7 +135,7 @@ const MODOS = [
   { id: 'nunca_acertadas', etiqueta: 'Nunca acertadas', ayuda: 'Las que has fallado alguna vez y no has acertado nunca. Solo cuentan tus respuestas, no las de otros opositores.' },
   { id: 'nuevas', etiqueta: 'Nuevas', ayuda: 'Las que todavía no te han salido en ningún test.' }
 ];
-const CANTIDADES = [10, 25, 50, 100, 'todas'];
+const CANTIDADES = [10, 25, 50, 110, 'todas'];
 // El mismo tope que ie_crear_test e ie_crear_test_repaso en Supabase.
 const MAX_PREGUNTAS = 500;
 
