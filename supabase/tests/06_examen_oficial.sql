@@ -16,7 +16,7 @@ do $$
 declare t jsonb; v_id uuid;
 begin
   -- Cargarlo dos veces no duplica nada.
-  assert (select count(*) = 110 and count(distinct fila_origen) = 110 and count(*) filter (where estado = 'retirada') = 4
+  assert (select count(*) = 110 and count(distinct fila_origen) = 110 and count(*) filter (where estado = 'retirada') = 4 and count(*) filter (where estado = 'borrador') = 106
     from public.preguntas where archivo_origen = 'EXAMEN_IIE_2026-05-09'), 'carga del examen';
   assert (select count(*) = 1 from public.modelos_simulacro where codigo = 'IIE_E1_OFICIAL_2026_05_09'), 'modelo duplicado';
   t := public.ie_crear_simulacro('a1', 'IIE_E1_OFICIAL_2026_05_09', gen_random_uuid(), false);
@@ -26,6 +26,10 @@ begin
   update public.tests_preguntas set respuesta_alumno = respuesta_correcta where test_id = v_id;
   perform public.ie_finalizar_test('a1', v_id);
   assert (select nota_simulacro = 20 and aciertos = 100 from public.tests where id = v_id), 'nota con todo bien';
+  -- Mientras sean borrador, no salen en ningún otro test.
+  assert not exists (select 1 from public.ie_seleccion_hoy((select alumno_id from public.tests where id = v_id)) s
+    join public.preguntas p on p.id = s.pregunta_id where p.archivo_origen = 'EXAMEN_IIE_2026-05-09'), 'borrador en el test de hoy';
+  assert jsonb_array_length(public.ie_obtener_test('a1', v_id) -> 'preguntas') >= 100, 'resultado del examen';
   -- Las mismas sustituciones que hizo el tribunal.
   assert (select string_agg(o.orden || '>' || s.orden, ' ' order by o.orden) = '21>101 32>102 34>103 80>104'
     from public.tests_preguntas s join public.tests_preguntas o on o.id = s.sustituye_a where s.test_id = v_id), 'sustituciones';
