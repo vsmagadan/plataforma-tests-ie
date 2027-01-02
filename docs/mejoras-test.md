@@ -21,7 +21,7 @@ Las acertadas vuelven a los 3, 7, 14, 30 y 60 días según cuántos días distin
 ## Piezas
 
 1. `supabase/migrations/20270102090000_mejoras_de_otras_plataformas.sql`: columnas y funciones.
-2. `supabase/migrations/20270102100000_examen_oficial_2026_05_09.sql`: las 110 preguntas del examen, sus explicaciones y el simulacro. Las cuatro anuladas quedan como `retirada`; las otras 106 entran también en los tests normales.
+2. `supabase/migrations/20270102100000_examen_oficial_2026_05_09.sql`: las 110 preguntas del examen, sus explicaciones y el simulacro. Las cuatro anuladas quedan como `retirada` y las otras 106 como `borrador`: solo salen en este simulacro. Publicarlas en los tests normales necesita el sí de Víc. Mientras tanto, los fallos de este simulacro no se pueden repasar aparte.
 3. `wix/backend/mejoras.web.js`: archivo nuevo en Wix.
 4. `wix/public/enlaces-boe.js`: archivo nuevo en Wix. Tabla de normas y anclas.
 5. Cambian `panel.web.js`, `pantallas-controlador.js`, `panel-opositor.js`, `pantallas-ie.js` y las páginas `tests.js` y `simulacros.js`. `tests.web.js`, `repaso.web.js` y `simulacros.web.js` no cambian.
